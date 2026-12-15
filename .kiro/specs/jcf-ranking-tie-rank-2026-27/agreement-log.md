@@ -57,3 +57,14 @@
   人間が A 案（最後の判定をリクエスト中の位置にする）を指示。cyclox2web #34 → main `5157293`。
 - 親リポジトリの cyclox2web ポインタを `93c50e2` → `5157293` へ同期（ressys は `2ba187e` のまま）。
 - 詳細は ai-review.md を参照。
+
+## cyclox2web 本番反映（2026-12-16）
+- 人間が手順を承認のうえ、本番（cyclox2-prod `/var/www/html`）へ反映。手順は本番の読み取り調査にもとづく。
+  - 反映前: HEAD `cbbb507`、本番のみの未コミット変更は `app/Config/bootstrap.php`・`app/Config/core.php`・`app/Controller/AppController.php` の3件。
+  - 反映範囲の確認: `HEAD..origin/main` が `5157293`・`37814ea`・`93c50e2`・`79ca239` の4件のみ。
+  - 反映: 人間が `sudo git merge --ff-only origin/main`（fast-forward のみ）を実行 → HEAD `5157293`。未コミット変更は3件のまま不変。
+  - 反映後: 変更3ファイルの `php -l` はエラーなし。`error.log` に反映後の新規エラーなし（00:30 の既存エラー「ポイントシリーズの指定が不正です」は本件と無関係）。
+- ランキングの再生成は未実施。公開中の世代（504 は世代 87）は反映前のコードで生成されたまま。同順位は次回の自動生成から反映される。
+  `ResultShell updateRanking` の手動実行は本番DBへの書き込みのため、人間の指示と実行直前の再確認が必要。
+- ressys のデプロイは別セッションで実施中のため、本記録の対象外。
+- 未実施: 反映後の公開ページ確認（ポイントシリーズ504で神田・小林が5位同士か）、管理画面 `view_ranking` と `sorted_by_series` の実運用確認。
