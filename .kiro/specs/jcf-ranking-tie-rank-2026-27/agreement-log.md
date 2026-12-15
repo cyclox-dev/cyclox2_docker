@@ -51,3 +51,9 @@
 - cyclox2res-sys #28 → main `2ba187e`、cyclox2web #33 → main `93c50e2`、親 #102（記録）マージ済み。
 - 親リポジトリの submodule ポインタを cyclox2web `93c50e2` / cyclox2res-sys `2ba187e`（#29 の css キャッシュ回避も含む）へ同期。
 - 本番反映はデプロイ後の次回ランキング生成から。実DBでの再生成・ressys画面確認は未実施（integration-test-checklist.md 参照）。
+
+## API の並び固定（2026-12-16）
+- Opus レビュー MODERATE 指摘（`sorted_by_series` の同順位・同点が選手コード昇順に固定され、呼び出し側の送信順を無視する）に対し、
+  人間が A 案（最後の判定をリクエスト中の位置にする）を指示。cyclox2web #34 → main `5157293`。
+- 親リポジトリの cyclox2web ポインタを `93c50e2` → `5157293` へ同期（ressys は `2ba187e` のまま）。
+- 詳細は ai-review.md を参照。
