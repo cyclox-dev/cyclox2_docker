@@ -17,7 +17,7 @@ description: Generate human-facing secondary deliverables (PDF / Word / PowerPoi
 - **一次(md)が正本。二次成果物は手編集しない**。修正は必ず一次 md を直して再生成する。
 - **二次 → 一次の逆変換はしない**（正本を一意に保つ）。
 - **正本 `design.md` は物理分割しない**。監査対象別の文書は「節スライス」で出す。
-- 出力先: ビルド成果物=リポジトリ直下 `outputs/<id>/`、**PII を含む成果物**=`.kiro/specs/<id>/outputs/`。
+- 出力先: 二次成果物=リポジトリ直下 `outputs/<id>/`（git 管理対象）、**PII を含む成果物**=`.kiro/specs/<id>/outputs/`（git 管理外）。
   生成時に**出力先を明示**する（PII 隔離時は特にその旨を伝える）。
 - レンダラ（pandoc / mermaid-cli / PDF エンジン等）は**同梱していない**。未導入なら「未生成（要 install）」と
   明示し、他の成果物は生成を続ける。取得は `npx -y github:kyamady-dorokid/sdd_base_template install-renderers`。

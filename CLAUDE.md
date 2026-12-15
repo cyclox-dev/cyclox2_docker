@@ -72,8 +72,8 @@ Skills are located in `.claude/skills/kiro-*/SKILL.md`
 2. 単体テストは実装とセット。**TDD（テスト先行）** で進める。
 3. **コミットは自動で行わない。** 区切りで推奨提示し、人間が判断・実行する（希望時は自動コミットへ切替可）。
 4. 1タスクの記録は **`.kiro/specs/<id>/` に集約**する（`docs/specs/` は使わない）。合意は `agreement-log.md`、
-   承認状態の正本は `spec.json`。**二次成果物**（PDF/Word/PPT 等）はビルド出力として **`outputs/<id>/`**、
-   **PII を含む成果物**は **`.kiro/specs/<id>/outputs/`**（いずれも git 管理外）に置く。
+   承認状態の正本は `spec.json`。**二次成果物**（PDF/Word/PPT 等、アーティファクト化した HTML を含む）は **`outputs/<id>/`**（**git 管理対象**）、
+   **PII を含む成果物**は **`.kiro/specs/<id>/outputs/`**（**git 管理外**）に置く。
 5. 技術要件は独立ファイルにせず `design.md` の「技術要件・制約チェック」節で確認する。
    一次成果物(md)が正本で、二次成果物は一次から**一方向で再生成**する（手編集禁止・承認は一次側）。詳細は [docs/sdd/deliverables-policy.md](docs/sdd/deliverables-policy.md)。
 6. 実行テスト結果は `.kiro/specs/<id>/test-results.md` に記録する。

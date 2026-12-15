@@ -20,11 +20,11 @@
 
 | 種別 | 出力先 | git |
 |---|---|---|
-| ビルド成果物（PDF/Word/PPT 等） | リポジトリ直下 `outputs/<spec-id>/` | `.gitignore` 対象（再生成可能） |
-| PII を含む成果物 | `.kiro/specs/<id>/outputs/`（既存の隔離先） | `.gitignore` 対象 |
+| 二次成果物（PDF/Word/PPT 等。レビュー用にアーティファクト化した HTML を含む） | リポジトリ直下 `outputs/<spec-id>/`（配下にサブディレクトリを掘ってよい） | **git 管理対象**（`.gitignore` は `outputs/*` を除外し `!outputs/*/` で spec ごとのディレクトリを追跡） |
+| PII 等、git に入れない情報を含む成果物 | `.kiro/specs/<id>/outputs/`（既存の隔離先） | `.gitignore` 対象（**git 管理外**） |
 
 - 生成時は**出力先を明示するメッセージ**を出す。特に PII 隔離先へ出力した場合はその旨を明示する。
-- 保管が必要な二次成果物は、別途アーカイブ（外部ストレージ、または意図的に明示コミット）する。
+- 二次成果物は一次(md)から一方向に再生成する前提のまま、`outputs/<spec-id>/` は git で履歴管理する（レビュー・承認の証跡として残す）。PII を含むものは必ず `.kiro/specs/<id>/outputs/` に置き、`outputs/<spec-id>/` に置かない。
 
 ## 3. フォーマット × 成果物の現実ライン
 
