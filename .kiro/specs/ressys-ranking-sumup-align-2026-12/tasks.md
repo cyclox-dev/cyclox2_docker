@@ -22,8 +22,8 @@
   - [x] 4.2 前の集計列が右揃えになること、最後のレース列が中央になることを人間が確認
 - [ ] 5. 検証・反映
   - [x] 5.1 Tier S 検証（tester による独立検証）を実施し、指摘があれば対応
-  - [ ] 5.2 ressys リポジトリで PR → マージ（人間）後、cyclox2_docker でサブモジュールポインタ同期 PR
-  - [ ] 5.3 `outputs/ressys-ranking-sumup-align-2026-12/` に tasks 二次成果物も反映（一方向再生成）
+  - [x] 5.2 ressys リポジトリで PR → マージ（人間）後、cyclox2_docker でサブモジュールポインタ同期 PR
+  - [x] 5.3 `outputs/ressys-ranking-sumup-align-2026-12/` に tasks 二次成果物も反映（一方向再生成）
 
 ## 要件トレーサビリティ
 
