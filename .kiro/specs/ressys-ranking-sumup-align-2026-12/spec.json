@@ -1,0 +1,22 @@
+{
+  "feature_name": "ressys-ranking-sumup-align-2026-12",
+  "created_at": "2026-12-13T09:30:00Z",
+  "updated_at": "2026-12-15T13:00:00Z",
+  "language": "ja",
+  "phase": "implementation",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": true
+    },
+    "design": {
+      "generated": true,
+      "approved": true
+    },
+    "tasks": {
+      "generated": true,
+      "approved": true
+    }
+  },
+  "ready_for_implementation": true
+}

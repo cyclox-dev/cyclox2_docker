@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ランキング集計列の揃え 要件</title>
+<meta name="claude:search" content="ressysのランキング表で、集計列とレース列の文字揃えを正す改修の要件レビュー用ページ。原因、修正前後の表の見た目の比較、5つの要件、範囲外、承認状態を1ページにまとめている。要件定義書、仕様レビューとも呼べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* layout: 1カラムの読み物。上に要点、次に修正前後の比較、最後に要件と承認状態 */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#1c2430; --muted:#5b6675; --line:#dde2e9;
+  --accent:#1f5fae; --bad:#b3261e; --bad-bg:#fbe9e7; --good:#1b7a43; --good-bg:#e4f4ea; --warn:#8a5a00; --warn-bg:#fff2d6;
+  --font-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161c; --surface:#1a2029; --ink:#e6eaf0; --muted:#9aa5b4; --line:#2c3440;
+    --accent:#7fb2ee; --bad:#ff8a80; --bad-bg:#3a1f1d; --good:#6fd39a; --good-bg:#16301f; --warn:#f0c060; --warn-bg:#3a2e12;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --ink:#e6eaf0; --muted:#9aa5b4; --line:#2c3440;
+  --accent:#7fb2ee; --bad:#ff8a80; --bad-bg:#3a1f1d; --good:#6fd39a; --good-bg:#16301f; --warn:#f0c060; --warn-bg:#3a2e12;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.7;font-size:16px}
+main{max-width:920px;margin:0 auto;padding:32px 16px 64px;display:flex;flex-direction:column;gap:28px}
+h1{font-size:1.6rem;line-height:1.35;margin:0;text-wrap:balance}
+h2{font-size:1.15rem;margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 8px}
+code{font-family:var(--font-mono);font-size:.88em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+header{display:flex;flex-direction:column;gap:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:.88rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:500;border:1px solid var(--line);background:var(--surface)}
+.pill.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.pill.good{background:var(--good-bg);color:var(--good);border-color:transparent}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.summary{border-left:4px solid var(--accent)}
+ul,ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+.pair{display:grid;grid-template-columns:1fr;gap:14px}
+.pair h3{font-size:.95rem;margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.tag{font-size:.75rem;padding:1px 8px;border-radius:4px;font-weight:700}
+.tag.b{background:var(--bad-bg);color:var(--bad)}
+.tag.a{background:var(--good-bg);color:var(--good)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table.mock{border-collapse:collapse;width:100%;font-size:.84rem;background:var(--surface)}
+table.mock th{font-weight:400;font-size:.78rem;padding:6px 8px;border:1px solid var(--line);white-space:nowrap;background:var(--surface)}
+table.mock td{padding:4px 8px;border:1px solid var(--line);white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+table.mock tbody tr:nth-child(odd){background:var(--bg)}
+table.mock td:nth-child(2),table.mock td:nth-child(3){text-align:left}
+/* 現状の外部CSS(rankings_data.css)の再現 */
+table.mock.before td:nth-last-child(1),table.mock.before td:nth-last-child(2){text-align:right}
+/* 修正後の想定 */
+table.mock.after td{text-align:center}
+table.mock.after td:nth-child(2),table.mock.after td:nth-child(3){text-align:left}
+table.mock.after td.sumup{text-align:right}
+.note{color:var(--muted);font-size:.86rem}
+.hl{background:var(--warn-bg);padding:0 4px;border-radius:3px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+dt{color:var(--muted)} dd{margin:0}
+@media (min-width:760px){ .pair{grid-template-columns:1fr 1fr} }
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>ランキング表の集計列の揃え位置を正す</h1>
+  <div class="meta">
+    <span class="pill">spec: ressys-ranking-sumup-align-2026-12</span>
+    <span class="pill">Tier S（表示のみの小改修）</span>
+    <span class="pill good">要件 承認済</span>
+    <span>一次成果物: <code>.kiro/specs/ressys-ranking-sumup-align-2026-12/requirements.md</code></span>
+  </div>
+</header>
+
+<section class="card summary">
+  <h2>要点</h2>
+  <p>JCF-WM のようにレース列の後ろの集計列が1つだけのランキングで、<span class="hl">最後のレース列(例: WM50)が右揃えになる</span>のを直します。AJOCC ランキングも同じ作りなので同時に直します。</p>
+  <p class="note">変更はランキング表の文字揃えだけです。集計データやランキング計算は変えません。本番に出るのは ressys のみです。</p>
+</section>
+
+<section class="card">
+  <h2>原因</h2>
+  <ul>
+    <li>表の見た目は外部CSS(<code>www.cyclocross.jp/css/rankings_data.css</code>)が決めていて、ressys の管理外です。</li>
+    <li>そのCSSに「表の右端から2セルを右揃え」という指定があります。集計列が右端に2つ並ぶ表を想定した書き方です。</li>
+    <li>集計列が1つのシリーズでは、右端の2セルが「最後のレース列」と「集計列」になり、レース列が右に寄ります。</li>
+    <li>セルに class が無く、PHP の集計列ループの中でしか集計列を区別できません。</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>修正前後の見た目(再現)</h2>
+  <p class="note">外部CSSの指定を再現した模擬表です。選手名・点数はダミーです。</p>
+  <h3 style="font-size:1rem;margin:14px 0 8px">集計列が1つのシリーズ(JCF-WM など)</h3>
+  <div class="pair">
+    <div><h3><span class="tag b">現状</span>WM50 列が右揃え</h3><div class="scroll"><table class="mock before"><thead><tr><th>順位</th><th>選手</th><th>チーム</th><th>集計点</th><th>茨城土浦</th><th>WM35</th><th>WM50</th><th>集計点</th></tr></thead><tbody><tr><td>1</td><td>選手A</td><td>チームX</td><td class="sumup sumup_head">1000</td><td>200</td><td>400</td><td></td><td class="sumup sumup_tail">1000</td></tr><tr><td>2</td><td>選手B</td><td>チームY</td><td class="sumup sumup_head">840</td><td>160</td><td></td><td>400</td><td class="sumup sumup_tail">840</td></tr><tr><td>3</td><td>選手C</td><td>チームZ</td><td class="sumup sumup_head">320</td><td></td><td></td><td>320</td><td class="sumup sumup_tail">320</td></tr></tbody></table></div></div>
+    <div><h3><span class="tag a">修正後</span>レース列は中央、集計列は前後とも右</h3><div class="scroll"><table class="mock after"><thead><tr><th>順位</th><th>選手</th><th>チーム</th><th>集計点</th><th>茨城土浦</th><th>WM35</th><th>WM50</th><th>集計点</th></tr></thead><tbody><tr><td>1</td><td>選手A</td><td>チームX</td><td class="sumup sumup_head">1000</td><td>200</td><td>400</td><td></td><td class="sumup sumup_tail">1000</td></tr><tr><td>2</td><td>選手B</td><td>チームY</td><td class="sumup sumup_head">840</td><td>160</td><td></td><td>400</td><td class="sumup sumup_tail">840</td></tr><tr><td>3</td><td>選手C</td><td>チームZ</td><td class="sumup sumup_head">320</td><td></td><td></td><td>320</td><td class="sumup sumup_tail">320</td></tr></tbody></table></div></div>
+  </div>
+  <h3 style="font-size:1rem;margin:22px 0 8px">集計列が4つのシリーズ(AJOCC ランキング)</h3>
+  <div class="pair">
+    <div><h3><span class="tag b">現状</span>集計列のうち右端2列だけ右揃え</h3><div class="scroll"><table class="mock before"><thead><tr><th>順位</th><th>選手</th><th>チーム</th><th>合計</th><th>平均</th><th>最大</th><th>出走数</th><th>東海1</th><th>東海2</th><th>合計</th><th>平均</th><th>最大</th><th>出走数</th></tr></thead><tbody><tr><td>1</td><td>選手A</td><td>チームX</td><td class="sumup sumup_head">1350</td><td class="sumup sumup_head">225.0</td><td class="sumup sumup_head">400</td><td class="sumup sumup_head">6</td><td>400</td><td>350</td><td class="sumup sumup_tail">1350</td><td class="sumup sumup_tail">225.0</td><td class="sumup sumup_tail">400</td><td class="sumup sumup_tail">6</td></tr><tr><td>2</td><td>選手B</td><td>チームY</td><td class="sumup sumup_head">1010</td><td class="sumup sumup_head">202.0</td><td class="sumup sumup_head">320</td><td class="sumup sumup_head">5</td><td>320</td><td>290</td><td class="sumup sumup_tail">1010</td><td class="sumup sumup_tail">202.0</td><td class="sumup sumup_tail">320</td><td class="sumup sumup_tail">5</td></tr></tbody></table></div></div>
+    <div><h3><span class="tag a">修正後</span>集計列(前後の計8セル)が全て右揃え</h3><div class="scroll"><table class="mock after"><thead><tr><th>順位</th><th>選手</th><th>チーム</th><th>合計</th><th>平均</th><th>最大</th><th>出走数</th><th>東海1</th><th>東海2</th><th>合計</th><th>平均</th><th>最大</th><th>出走数</th></tr></thead><tbody><tr><td>1</td><td>選手A</td><td>チームX</td><td class="sumup sumup_head">1350</td><td class="sumup sumup_head">225.0</td><td class="sumup sumup_head">400</td><td class="sumup sumup_head">6</td><td>400</td><td>350</td><td class="sumup sumup_tail">1350</td><td class="sumup sumup_tail">225.0</td><td class="sumup sumup_tail">400</td><td class="sumup sumup_tail">6</td></tr><tr><td>2</td><td>選手B</td><td>チームY</td><td class="sumup sumup_head">1010</td><td class="sumup sumup_head">202.0</td><td class="sumup sumup_head">320</td><td class="sumup sumup_head">5</td><td>320</td><td>290</td><td class="sumup sumup_tail">1010</td><td class="sumup sumup_tail">202.0</td><td class="sumup sumup_tail">320</td><td class="sumup sumup_tail">5</td></tr></tbody></table></div></div>
+  </div>
+  <p class="note" style="margin-top:12px">レース列の前の集計ブロックも右揃えにします(確定事項 Q1、2026-12-15 に訂正)。</p>
+</section>
+
+<section class="card">
+  <h2>要件</h2>
+  <ol>
+    <li><code>point_series/view.php</code> と <code>ajocc_ranking/view.php</code> が出力する集計列の <code>&lt;td&gt;</code> に、集計列を示す class を付ける。</li>
+    <li>集計列(レース列の前後の両ブロック)の全セルを右揃えにする。集計列の数に依存しない。</li>
+    <li>レース列は、表内の位置によらず常に中央揃えにする。</li>
+    <li>順位・選手・チーム・レース列と見出し行(<code>&lt;th&gt;</code>)の見た目は変えない。</li>
+    <li>外部CSS(www)は変更せず、<code>ressys_util.css</code> の上書きと <code>view.php</code> の変更で実現する。</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>確定事項</h2>
+  <dl>
+    <dt>Q1</dt>
+    <dd>レース列の前の集計ブロックも右揃え(2026-12-15 訂正。当初は中央のままだった)。class は前が <code>sumup sumup_head</code>、後ろが <code>sumup sumup_tail</code>。右揃えは共通の <code>sumup</code> に指定する。</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>範囲外</h2>
+  <ul>
+    <li>集計列が表の前後で二重に出力される仕様の見直し。</li>
+    <li><code>point_series/index</code> と、未使用の可能性がある <code>__view.php</code> の変更。</li>
+    <li>集計データとランキング計算ロジックの変更。</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>承認状態</h2>
+  <dl>
+    <dt>要件</dt><dd><span class="pill good">承認済</span> 2026-12-15</dd>
+    <dt>設計</dt><dd><span class="pill warn">未承認</span> 設計書を作成済みです。</dd>
+    <dt>タスク</dt><dd><span class="pill">未着手</span></dd>
+  </dl>
+</section>
+</main>
+</body>
+</html>

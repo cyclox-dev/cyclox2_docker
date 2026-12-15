@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ランキング集計列の揃え 設計</title>
+<meta name="claude:search" content="ressysのランキング表で、集計列とレース列の文字揃えを正す改修の設計レビュー用ページ。変更するファイルと差分、CSS上書きの考え方、技術要件チェック、テスト設計、リスク、承認状態をまとめている。設計書とも呼べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* layout: 1カラムの読み物。上に要点、次に修正前後の比較、最後に要件と承認状態 */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#1c2430; --muted:#5b6675; --line:#dde2e9;
+  --accent:#1f5fae; --bad:#b3261e; --bad-bg:#fbe9e7; --good:#1b7a43; --good-bg:#e4f4ea; --warn:#8a5a00; --warn-bg:#fff2d6;
+  --font-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161c; --surface:#1a2029; --ink:#e6eaf0; --muted:#9aa5b4; --line:#2c3440;
+    --accent:#7fb2ee; --bad:#ff8a80; --bad-bg:#3a1f1d; --good:#6fd39a; --good-bg:#16301f; --warn:#f0c060; --warn-bg:#3a2e12;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --ink:#e6eaf0; --muted:#9aa5b4; --line:#2c3440;
+  --accent:#7fb2ee; --bad:#ff8a80; --bad-bg:#3a1f1d; --good:#6fd39a; --good-bg:#16301f; --warn:#f0c060; --warn-bg:#3a2e12;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.7;font-size:16px}
+main{max-width:920px;margin:0 auto;padding:32px 16px 64px;display:flex;flex-direction:column;gap:28px}
+h1{font-size:1.6rem;line-height:1.35;margin:0;text-wrap:balance}
+h2{font-size:1.15rem;margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 8px}
+code{font-family:var(--font-mono);font-size:.88em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+header{display:flex;flex-direction:column;gap:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:.88rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:500;border:1px solid var(--line);background:var(--surface)}
+.pill.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.pill.good{background:var(--good-bg);color:var(--good);border-color:transparent}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.summary{border-left:4px solid var(--accent)}
+ul,ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+.pair{display:grid;grid-template-columns:1fr;gap:14px}
+.pair h3{font-size:.95rem;margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.tag{font-size:.75rem;padding:1px 8px;border-radius:4px;font-weight:700}
+.tag.b{background:var(--bad-bg);color:var(--bad)}
+.tag.a{background:var(--good-bg);color:var(--good)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table.mock{border-collapse:collapse;width:100%;font-size:.84rem;background:var(--surface)}
+table.mock th{font-weight:400;font-size:.78rem;padding:6px 8px;border:1px solid var(--line);white-space:nowrap;background:var(--surface)}
+table.mock td{padding:4px 8px;border:1px solid var(--line);white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+table.mock tbody tr:nth-child(odd){background:var(--bg)}
+table.mock td:nth-child(2),table.mock td:nth-child(3){text-align:left}
+/* 現状の外部CSS(rankings_data.css)の再現 */
+table.mock.before td:nth-last-child(1),table.mock.before td:nth-last-child(2){text-align:right}
+/* 修正後の想定 */
+table.mock.after td{text-align:center}
+table.mock.after td:nth-child(2),table.mock.after td:nth-child(3){text-align:left}
+table.mock.after td.sumup{text-align:right}
+.note{color:var(--muted);font-size:.86rem}
+.hl{background:var(--warn-bg);padding:0 4px;border-radius:3px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+dt{color:var(--muted)} dd{margin:0}
+@media (min-width:760px){ .pair{grid-template-columns:1fr 1fr} }
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.88rem}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+table.t th{background:var(--bg);font-weight:500}
+pre{margin:8px 0 0;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow-x:auto;font-family:var(--font-mono);font-size:.84rem;line-height:1.55}
+.tw{overflow-x:auto}
+</style>
+</head>
+<body><main>
+<header><h1>ランキング表の集計列の揃え位置を正す: 設計</h1>
+<div class="meta"><span class="pill">spec: ressys-ranking-sumup-align-2026-12</span><span class="pill">Tier S</span><span class="pill good">要件 承認済</span><span class="pill warn">設計 未承認</span>
+<span>一次成果物: <code>.kiro/specs/ressys-ranking-sumup-align-2026-12/design.md</code></span></div></header>
+
+<section class="card summary"><h2>要点</h2>
+<p>view 2本で <code>&lt;td&gt;</code> に class を付け、<code>ressys_util.css</code> に ID 付きの上書きを2行足すだけです。外部CSS(www)は変えません。DB変更もありません。</p>
+<p><span class="hl">要承認の追加点</span>: 要件は集計列への class だけでしたが、「レース列は位置によらず常に中央」を確実に満たすため、<strong>レース列にも <code>race</code> class を付けます</strong>。</p></section>
+
+<section class="card"><h2>CSSの勝たせ方</h2>
+<p class="note">外部CSS(読み込みは ressys_util.css の後)の現状:</p><div class="tw"><table class="t"><tr><th>セレクタ</th><th>詳細度</th><th>効果</th></tr><tr><td><code>table tr td</code></td><td>(0,0,3)</td><td>中央(既定)</td></tr><tr><td><code>td:nth-child(2), td:nth-child(3)</code></td><td>(0,1,3)</td><td>選手・チームは左</td></tr><tr><td><code>td:nth-last-child(1), td:nth-last-child(2)</code></td><td>(0,1,3)</td><td><strong>右端2セルを右(不具合の原因)</strong></td></tr></table></div>
+<p style="margin-top:10px">上書きは <code>#jcx_ranking_table td.xxx</code>(詳細度 (1,1,1))にするので、読み込み順に関係なく勝ちます。この ID は両 view の表に既にあります。</p>
+<pre>#jcx_ranking_table td.sumup { text-align: right; }
+#jcx_ranking_table td.race  { text-align: center; }</pre></section>
+
+<section class="card"><h2>変更するファイルと差分</h2>
+<h3 style="font-size:1rem;margin:4px 0 8px">point_series/view.php</h3><div class="tw"><table class="t"><tr><th>ループ</th><th>変更前</th><th>変更後</th></tr><tr><td>前の集計列(78行)</td><td><code>&lt;td&gt;</code></td><td><code>&lt;td class="sumup sumup_head"&gt;</code></td></tr><tr><td>レース列(87行)</td><td><code>&lt;td&gt;</code></td><td><code>&lt;td class="race"&gt;</code></td></tr><tr><td>後ろの集計列(96行)</td><td><code>&lt;td&gt;</code></td><td><code>&lt;td class="sumup sumup_tail"&gt;</code></td></tr></table></div>
+<h3 style="font-size:1rem;margin:16px 0 8px">ajocc_ranking/view.php</h3><div class="tw"><table class="t"><tr><th>ループ</th><th>変更前</th><th>変更後</th></tr><tr><td>前の集計列(116行)</td><td><code>&lt;td&gt;</code></td><td><code>&lt;td class="sumup sumup_head"&gt;</code></td></tr><tr><td>レース列(130行)</td><td><code>&lt;td align="center"&gt;</code></td><td><code>&lt;td class="race" align="center"&gt;</code></td></tr><tr><td>後ろの集計列(152行)</td><td><code>&lt;td&gt;</code></td><td><code>&lt;td class="sumup sumup_tail"&gt;</code></td></tr></table></div>
+<p class="note" style="margin-top:10px">数値・書式・行側の class(<code>red_line</code> など)は変えません。順位・選手・チーム列と <code>&lt;th&gt;</code> も触りません。<code>sumup_head</code>/<code>sumup_tail</code> は今は使わず、将来の前後別指定用に残します。</p></section>
+
+<section class="card"><h2>技術要件・制約チェック</h2><div class="tw"><table class="t"><tr><th>項目</th><th>内容</th></tr><tr><td>言語・FW</td><td>PHP 7.1.12(ressys本番)/ CodeIgniter 3。文字列を変えるだけで互換性の問題なし</td></tr><tr><td>外部依存</td><td>www の rankings_data.css は変更不可。読み込み順は ressys_util.css → 外部CSS</td></tr><tr><td>DB変更</td><td>なし。マイグレーション不要</td></tr><tr><td>変更波及</td><td>view 2本と CSS 1本のみ。このCSSを使う画面は両方とも本変更で対応</td></tr><tr><td>キャッシュ</td><td>ブラウザが ressys_util.css をキャッシュすると反映が遅れうる(強制リロードで確認)。バージョン付与は今回は追加しない</td></tr><tr><td>本番反映</td><td>ressys のみ。サブモジュールの PR → マージ後に cyclox2_docker でポインタ同期 PR</td></tr></table></div></section>
+
+<section class="card"><h2>テスト設計(TDD)</h2>
+<p class="note">view/CSS には単体テスト基盤が無いため、本変更を載せたローカル ressys への自動チェックで、変更前に失敗(RED)→変更後に成功(GREEN)を確認します。</p><div class="tw"><table class="t"><tr><th>#</th><th>項目</th><th>方法</th><th>期待</th></tr><tr><td>T1</td><td>集計列セルの class</td><td>HTMLを取得し <code>sumup_head/tail</code> を数える(集計列1・2・4・3 のシリーズ、集計列0も)</td><td>各行で集計列数と一致(変更前は0)</td></tr><tr><td>T2</td><td>レース列セルの class</td><td><code>td.race</code> を数える</td><td>各行でレース列数と一致</td></tr><tr><td>T3</td><td>見た目</td><td>ブラウザで全セルの computed <code>text-align</code> を検査</td><td>集計=右、レース=中央(最後のレース列も)、選手・チーム=左、順位=中央</td></tr><tr><td>T4</td><td>出力内容の不変</td><td>class 属性を除いて変更前後を diff</td><td>差分なし</td></tr><tr><td>T5</td><td>他画面・th の不変</td><td><code>point_series/index</code> など変更前後を diff</td><td>差分なし</td></tr></table></div>
+<p class="note" style="margin-top:8px">チェック用スクリプトは spec の <code>tools/</code> に置き、結果は <code>test-results.md</code> に記録します。</p></section>
+
+<section class="card"><h2>実装手順の見通し</h2><ol>
+<li>サブモジュールを初期化し、ressys 側に作業ブランチ(<code>fix/</code>)を作る。</li>
+<li>T1〜T5 を先に書き、変更前で RED を確認。</li>
+<li>view 2本と CSS を修正し、T1〜T5 が GREEN になることを確認。</li>
+<li>目視確認(WM型・AJOCC型)→ ressys の PR → マージ後に cyclox2_docker のポインタ同期 PR。</li></ol></section>
+
+<section class="card"><h2>リスク</h2><div class="tw"><table class="t"><tr><th>リスク</th><th>対応</th></tr><tr><td>全ランキングで前の集計列が中央→右に変わる</td><td>要件で承認済み。目視確認でスクリーンショットを残す</td></tr><tr><td>外部CSSが将来変わる</td><td>ID付きの上書きなので、外部側の nth-last-child 規則に影響されない</td></tr><tr><td>集計列0の表</td><td><code>sumup</code> セルが無いだけで影響なし。T1で確認</td></tr></table></div></section>
+
+<section class="card"><h2>承認状態</h2><dl>
+<dt>要件</dt><dd><span class="pill good">承認済</span> 2026-12-15(前の集計列も右揃えに訂正後)</dd>
+<dt>設計</dt><dd><span class="pill warn">未承認</span> 上の「レース列にも race class」を含めて承認をお願いします。</dd>
+<dt>タスク</dt><dd><span class="pill">未着手</span></dd></dl></section>
+</main></body></html>
