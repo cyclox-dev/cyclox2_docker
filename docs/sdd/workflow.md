@@ -96,6 +96,12 @@ Tier は入口に依存しない。軽量入口でも Tier L を選べるし、�
   → .kiro/specs/<id>/integration-test-checklist.md を作成
     │
     ▼
+【フェーズ2後: AI レビュー・AI 結合試験（必須）】
+  Opus サブエージェントによるフレッシュ・反証的レビュー ＋ AI による結合試験（画面変更は Playwright）
+  → .kiro/specs/<id>/ai-review.md に記録／結果は二次成果物（アーティファクト）で提示（保存対象外）
+  詳細: docs/sdd/rules/ai-review-policy.md
+    │
+    ▼
 【フェーズ2後: 人間による結合試験】
   integration-test-checklist.md を人間が確認・実施
     │

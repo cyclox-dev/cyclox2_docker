@@ -24,6 +24,7 @@
 | PII 等、git に入れない情報を含む成果物 | `.kiro/specs/<id>/outputs/`（既存の隔離先） | `.gitignore` 対象（**git 管理外**） |
 
 - 生成時は**出力先を明示するメッセージ**を出す。特に PII 隔離先へ出力した場合はその旨を明示する。
+- **例外**: AI レビュー・AI 結合試験の結果を提示するアーティファクトは保存対象外（`outputs/` に置かない・git に入れない）。正本は `.kiro/specs/<id>/ai-review.md`（[ai-review-policy.md](rules/ai-review-policy.md)）。
 - 二次成果物は一次(md)から一方向に再生成する前提のまま、`outputs/<spec-id>/` は git で履歴管理する（レビュー・承認の証跡として残す）。PII を含むものは必ず `.kiro/specs/<id>/outputs/` に置き、`outputs/<spec-id>/` に置かない。
 
 ## 3. フォーマット × 成果物の現実ライン
