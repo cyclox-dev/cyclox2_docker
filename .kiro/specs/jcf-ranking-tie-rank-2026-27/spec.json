@@ -1,0 +1,14 @@
+{
+  "feature_name": "jcf-ranking-tie-rank-2026-27",
+  "created_at": "2026-12-15T15:00:00Z",
+  "updated_at": "2026-12-15T15:00:00Z",
+  "language": "ja",
+  "phase": "implementation-in-progress",
+  "approvals": {
+    "requirements": {"generated": false, "approved": false},
+    "design": {"generated": false, "approved": false},
+    "tasks": {"generated": false, "approved": false}
+  },
+  "ready_for_implementation": true,
+  "note": "軽量フロー(自然言語SDD)。調査結果とプランを提示し、1,2,2,4方式・選手コード昇順の2点を人間が承認(2026-12-15)して実装"
+}
