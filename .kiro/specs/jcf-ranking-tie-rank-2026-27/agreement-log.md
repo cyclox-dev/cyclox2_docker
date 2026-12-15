@@ -46,3 +46,8 @@
 - cyclox2web: https://github.com/cyclox-dev/cyclox2web/pull/33 （`fix/jcf-ranking-tie-rank-2026-27`）
 - cyclox2res-sys: https://github.com/cyclox-dev/cyclox2res-sys/pull/28 （`fix/jcf-ranking-tie-order-2026-27`）
 - 親リポジトリのsubmoduleポインタ更新は、両PRのマージ後に別コミットで行う（本PRには含めない）。
+
+## マージ・ポインタ同期（2026-12-16）
+- cyclox2res-sys #28 → main `2ba187e`、cyclox2web #33 → main `93c50e2`、親 #102（記録）マージ済み。
+- 親リポジトリの submodule ポインタを cyclox2web `93c50e2` / cyclox2res-sys `2ba187e`（#29 の css キャッシュ回避も含む）へ同期。
+- 本番反映はデプロイ後の次回ランキング生成から。実DBでの再生成・ressys画面確認は未実施（integration-test-checklist.md 参照）。
