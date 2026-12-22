@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U23選手のみ表示 spec</title>
+<meta name="claude:search" content="ランキングページにU23選手だけを抜き出して表示する切替ツールを足す改修の、要件・設計・タスクを1ページにまとめたレビュー用の仕様書。上部のリンクで各文書へ移動でき、表と箇条書きで受け入れ基準や変更ファイルを読める。仕様書、設計レビュー資料とも呼べる。">
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--ink:#1c2430;--muted:#5b6675;--line:#dde2e9;--accent:#1f5fae;--code:#eef1f5;
+--font-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--surface:#1a2029;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3440;--accent:#7fb2ee;--code:#232b36;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.75;font-size:16px}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+nav a{padding:4px 12px;border:1px solid var(--line);border-radius:999px;color:var(--accent);text-decoration:none;font-size:.9rem;background:var(--surface)}
+nav a.cur{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.src{color:var(--muted);font-size:.85rem;margin:0 0 16px}
+h1{font-size:1.55rem;line-height:1.35;margin:0 0 12px;text-wrap:balance}
+h2{font-size:1.2rem;margin:28px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+h3{font-size:1.05rem;margin:20px 0 8px}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 22px}
+code{font-family:var(--font-mono);font-size:.86em;background:var(--code);border-radius:4px;padding:1px 5px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:.85rem;line-height:1.55}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:.92rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+blockquote{margin:8px 0;padding:6px 14px;border-left:4px solid var(--accent);color:var(--muted)}
+ul{padding-left:1.4em;margin:6px 0}
+li.task{list-style:none;margin-left:-1.2em}
+.box{display:inline-block;width:1em;text-align:center;color:var(--muted)}
+.box.done{color:#1b7a43}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#requirements">要件</a><a href="#design">設計</a><a href="#tasks">タスク</a></nav>
+<section class="card" id="requirements" style="margin-bottom:24px">
+<p class="src">一次成果物 <code>.kiro/specs/ressys-u23-filter-2026-12/requirements.md</code> から自動生成（手編集しない）</p>
+<h1>要件: JCFエリートランキングの「U23選手のみ表示」</h1>
+<p>Tier: 2 ／ 対象リポジトリ: <code>cyclox2res_sys</code>（ressys）。cyclox2（<code>cyclox2web</code>）はコード変更なし（hint 欄の設定のみ）。</p>
+<h2>背景</h2>
+<ul>
+<li>ressys のポイントシリーズ詳細（<code>/point_series/{id}</code>）は、U23以下の選手の名前末尾に <code>*</code> を付けて表示している（<code>*</code> は cyclox2 が集計時に付与）。
+</li>
+<li>JCF の男女エリートランキングを見る人が、その中の U23 選手だけを一覧したいという要望がある。
+</li>
+<li>ただし抽出結果は「U23ランキング」ではない。独自ランキングに見えない「抽出ツール」として提供する。
+</li></ul>
+<h2>用語</h2>
+<ul>
+<li><strong>U23選手行</strong>: ランキング表の行のうち、選手名が <code>*</code> で終わる行。
+</li>
+<li><strong>抽出ツール</strong>: 「U23選手のみ表示」の切替ボタンと注記のまとまり。
+</li>
+<li><strong>スイッチ</strong>: <code>point_series.hint</code> に含まれるフラグ <code>u23_filter</code>。
+</li></ul>
+<h2>要件</h2>
+<h3>要件1: シリーズ単位のスイッチ</h3>
+<p>1.1 ポイントシリーズの hint をカンマで区切った要素のいずれかが（前後の空白を除いて）<code>u23_filter</code> と完全一致するとき、ressys はそのシリーズを「抽出ツール有効」として扱う。<br>1.2 hint が空・NULL のとき、または <code>u23_filter</code> と完全一致する要素が無いとき（<code>u23_filter:1</code>、<code>xu23_filter</code> などを含む）、ressys は「抽出ツール無効」として扱う。<br>1.3 スイッチは cyclox2 管理画面の既存の hint 欄で設定でき、cyclox2 のコード・DB定義の変更を伴わない。<br>1.4 hint に <code>u23_filter</code> があっても、cyclox2 のランキング集計・ポイント付与の結果は変わらない。</p>
+<h3>要件2: 抽出ツールの表示条件</h3>
+<p>2.1 抽出ツール有効のシリーズで、U23選手行が1行以上あるとき、ressys はランキング表の直前に抽出ツールを表示する。<br>2.2 抽出ツール無効のシリーズでは、ressys は抽出ツールを表示せず、ページの HTML を変更前と同一にする。<br>2.3 抽出ツール有効でも U23選手行が0行のとき、ressys は抽出ツールを表示しない。<br>2.4 JavaScript が動かない環境では、抽出ツール（ボタン）を表示しない。ランキング表は全選手のまま表示される。</p>
+<h3>要件3: 切替の動作</h3>
+<p>3.1 ページを開いた直後は、全選手を表示する（抽出OFF）。<br>3.2 「U23選手のみ表示」ボタンを押すと、ressys は U23選手行以外の行を隠し、ボタンの文言を「全選手を表示」に変える。<br>3.3 「全選手を表示」ボタンを押すと、ressys は全行を表示に戻し、ボタンの文言を「U23選手のみ表示」に戻す。<br>3.4 切替は画面上だけで行い、URL を変えない（抽出結果を独立したページとして共有できないようにする）。<br>3.5 ボタンの押下状態を <code>aria-pressed</code> で示す。</p>
+<h3>要件4: 独自ランキングに見せない</h3>
+<p>4.1 抽出中も、順位列はランキング本来の順位をそのまま表示する（付け直さない）。ポイント・チーム等の値も変えない。<br>4.2 抽出中は、ランキングから U23 以下の選手（* 印）を抜き出した表示であること、該当人数、順位・ポイントはこのランキングのものであり U23 の独自ランキングではないことを注記で示す。<br>4.3 抽出OFFのときは注記を表示しない。</p>
+<h2>範囲外</h2>
+<ul>
+<li>cyclox2 側の専用カラム・管理画面のチェックボックス（専用カラム案）。
+</li>
+<li><code>point_series/index</code>、<code>__view.php</code>、AJOCC ランキング（<code>ajocc_ranking</code>）画面。
+</li>
+<li><code>*</code> の付与ロジック（U23の判定）そのもの。
+</li>
+<li>本番DBの hint 設定（本番反映時に別途、人間の明示指示で行う）。
+</li></ul>
+</section>
+<section class="card" id="design" style="margin-bottom:24px">
+<p class="src">一次成果物 <code>.kiro/specs/ressys-u23-filter-2026-12/design.md</code> から自動生成（手編集しない）</p>
+<h1>設計: JCFエリートランキングの「U23選手のみ表示」</h1>
+<p>Tier: 2 ／ 対象: <code>cyclox2res_sys</code>（サブモジュール）／ DB定義変更・マイグレーション: なし（データとして hint に <code>u23_filter</code> を書く）</p>
+<h2>1. 方針</h2>
+<ul>
+<li>U23 の判定は **名前末尾の <code>*</code>** で行う。cyclox2 が付けた <code>*</code> と画面の表示が必ず一致し、ressys 側に年齢判定を二重に持たない。
+</li>
+<li>スイッチは <code>point_series.hint</code> のフラグ <code>u23_filter</code>。ressys は <code>get_ranking()</code> で <code>ps.*</code> を既に取得しているので、SQL の変更は不要。
+</li>
+<li>切替は <strong>画面内の JavaScript のみ</strong>（URL を変えない、要件3.4）。外部 jQuery に依存せず素の JavaScript で書く。
+</li>
+<li>スタイルは既存の <code>public/assets/css/ressys_util.css</code>（更新時刻クエリでキャッシュ回避済み）に追記する。
+</li></ul>
+<h2>2. 変更内容</h2>
+<h3>2.1 <code>application/models/Pointseries_model.php</code></h3>
+<p>静的メソッドを追加する（インスタンス不要にして単体で検査できるようにする）。</p>
+<pre><code>public static function has_hint_flag($series, $flag)</code></pre>
+<ul>
+<li><code>$series['hint']</code> を <code>,</code> で分割し、各要素を <code>trim()</code> して <code>$flag</code> と <code>===</code> で比較。1つでも一致すれば TRUE。
+</li>
+<li><code>$series['hint']</code> が空・未設定、<code>$flag</code> が空なら FALSE。
+</li>
+<li><code>key:value</code> 形式の要素は、要素全体が <code>$flag</code> と一致しない限り一致しない（<code>u23_filter:1</code> は FALSE）。
+</li></ul>
+<h3>2.2 <code>application/controllers/Point_series.php</code>（<code>view()</code>）</h3>
+<pre><code>$data['u23_filter_enabled'] = !empty($ranking['series'])
+        &amp;&amp; Pointseries_model::has_hint_flag($ranking['series'], 'u23_filter');</code></pre>
+<h3>2.3 <code>application/views/point_series/view.php</code></h3>
+<ul>
+<li><code>$u23_filter_enabled</code> が真のとき、<code>$ranking</code> の各行で <code>substr($r['name'], -1) === '*'</code> を数える（<code>$u23_count</code>）。
+</li>
+<li><code>$u23_filter_enabled &amp;&amp; $u23_count &gt; 0</code> のときだけ（<code>$show_u23_tool</code>）、<code>#cat_tab</code> の直後・<code>&lt;table&gt;</code> の直前に次を出す。
+<ul>
+<li><code>&lt;div class="u23_filter_tool" id="u23_filter_tool" hidden&gt;</code>: ボタン <code>#u23_filter_btn</code>（<code>aria-pressed="false"</code>、<code>aria-controls="jcx_ranking_table"</code>）と注記 <code>&lt;p class="u23_filter_notice"&gt;</code>（該当人数を含む）。
+</li>
+<li>直後の <code>&lt;script&gt;</code>: <code>hidden</code> を外し（JS 無効時は出ない、要件2.4）、ボタンのクリックで <code>aria-pressed</code>・文言・<code>#u23_filter_tool.u23_filter_on</code>・<code>#jcx_ranking_table.u23_only</code> を切り替える。
+</li></ul>
+</li>
+<li><code>$show_u23_tool</code> のとき、U23選手行の <code>&lt;tr&gt;</code> に <code>class="u23_racer"</code> を付ける。それ以外の行・<code>$show_u23_tool</code> が偽のときは <code>&lt;tr&gt;</code> のまま（要件2.2: 無効シリーズの HTML は不変）。
+</li></ul>
+<p>注記の文言:</p>
+<blockquote>このランキングから U23 以下の選手（* 印）だけを抜き出して表示しています（N名）。<br>順位・ポイントはこのランキングのものをそのまま表示しており、U23 の独自ランキングではありません。</blockquote>
+<h3>2.4 <code>public/assets/css/ressys_util.css</code>（末尾に追記）</h3>
+<pre><code>/* ポイントシリーズ: U23選手のみ表示（抽出ツール） */
+.u23_filter_tool { margin: 12px 0 8px; text-align: right; }
+.u23_filter_tool[hidden] { display: none; }
+#u23_filter_btn { cursor: pointer; padding: 6px 14px; border: 1px solid #888; border-radius: 4px; background: #fff; color: #333; font-size: 13px; }
+#u23_filter_btn[aria-pressed="true"] { background: #555; border-color: #555; color: #fff; }
+.u23_filter_notice { display: none; margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #e0a000; background: #fff8e1; font-size: 13px; line-height: 1.6; text-align: left; }
+.u23_filter_tool.u23_filter_on .u23_filter_notice { display: block; }
+#jcx_ranking_table.u23_only tbody.ranking_data tr:not(.u23_racer) { display: none; }</code></pre>
+<h2>3. 設計判断</h2>
+<ul>
+<li>**名前末尾 <code>*</code> で判定**: 生年月日から再判定すると cyclox2 の判定（シーズン終了日時点の UCI 年齢）と食い違う恐れがある。<code>*</code> は同じ表に見えている印そのものなので、利用者の認識とも一致する。名前自体が <code>*</code> で終わる選手はいない前提（現データで該当なし）。
+</li>
+<li><strong>hint のフラグ形式</strong>: 既存の <code>only_jcfer</code> と同じ「<code>:</code> の無い要素」の形にした。cyclox2 の解析はこの形の未知要素を無視する（要件1.4）。
+</li>
+<li><strong>静的メソッド</strong>: CodeIgniter のモデルは生成時に DB 接続するため、単体検査用に静的にした。
+</li>
+<li><strong>0人のとき非表示</strong>: 押しても空の表になるだけのボタンは出さない（要件2.3）。
+</li>
+<li><strong>URL 非変更</strong>: クエリパラメータ方式にすると抽出結果のリンクが独立ランキングとして出回りうるため採らない（要件1の趣旨）。
+</li></ul>
+<h2>4. 技術要件・制約チェック</h2>
+<table><thead><tr><th>観点</th><th>内容</th></tr></thead><tbody>
+<tr><td>言語・FW</td><td>PHP（本番 ressys は 7.1.12、ローカルは 7.3）/ CodeIgniter 3。<code>static</code> メソッド・<code>substr</code> のみで 7.1 互換</td></tr>
+<tr><td>JS</td><td>素の JavaScript（<code>classList.toggle(name, force)</code>、<code>addEventListener</code>）。IE は対象外</td></tr>
+<tr><td>既存結合</td><td><code>get_ranking()</code> が <code>ps.*</code> を返すので <code>hint</code> は取得済み。SQL 変更なし</td></tr>
+<tr><td>DB</td><td>定義変更なし。設定は hint へのデータ書き込みのみ（本番反映時は人間の明示指示が必要）</td></tr>
+<tr><td>テスト</td><td>ressys に単体テストの仕組みが無いため、spec 配下 <code>tools/</code> の検査スクリプトで行う（前例: <code>ressys-ranking-sumup-align-2026-12</code>）。has_hint_flag は PHP CLI の検査スクリプト、画面は HTML 比較とブラウザ（Playwright）で検査</td></tr>
+<tr><td>検証環境</td><td>使い捨てコンテナ（イメージ <code>kyamady/img_cyclox2ressys_svr</code>）に worktree の変更をディレクトリ単位で <code>:ro</code> マウント。変更前用と変更後用の2つ</td></tr>
+</tbody></table>
+<h2>5. テスト方針</h2>
+<table><thead><tr><th>#</th><th>検査</th><th>要件</th></tr></thead><tbody>
+<tr><td>T1</td><td><code>has_hint_flag</code> の判定表（空、NULL、<code>u23_filter</code>、前後空白、他キーとの併記、<code>u23_filter:1</code>、<code>xu23_filter</code>、<code>U23_FILTER</code>）</td><td>1.1, 1.2</td></tr>
+<tr><td>T2</td><td>有効シリーズ（374/377）の HTML: 抽出ツールが1つ、<code>hidden</code> 付き、<code>u23_racer</code> の行数＝名前が <code>*</code> で終わる行数＝注記の人数、<code>u23_racer</code> が <code>*</code> 行にだけ付く</td><td>2.1, 4.2</td></tr>
+<tr><td>T3</td><td>無効シリーズ（ローカルの全公開ポイントシリーズ）の HTML が変更前と完全一致</td><td>2.2</td></tr>
+<tr><td>T4</td><td>有効シリーズの HTML から抽出ツールと <code>class="u23_racer"</code> を除くと変更前と完全一致（順位・値が不変）</td><td>4.1</td></tr>
+<tr><td>T5</td><td>有効だが U23 が0人のシリーズ（一時的に hint を設定）で抽出ツールが出ない</td><td>2.3</td></tr>
+<tr><td>T6</td><td>ブラウザで切替: 初期は全行表示・注記なし、押下で U23 行のみ・文言・aria-pressed・注記表示、再押下で元に戻る、URL 不変</td><td>3.1〜3.5, 4.3</td></tr>
+<tr><td>T7</td><td>JS 無効のブラウザでボタンが見えず、全行表示</td><td>2.4</td></tr>
+<tr><td>T8</td><td>cyclox2 の hint 解析が <code>u23_filter</code> を無視する（コード確認と、cyclox2 の既存テストがあれば実行）</td><td>1.4</td></tr>
+</tbody></table>
+</section>
+<section class="card" id="tasks" style="margin-bottom:24px">
+<p class="src">一次成果物 <code>.kiro/specs/ressys-u23-filter-2026-12/tasks.md</code> から自動生成（手編集しない）</p>
+<h1>タスク: JCFエリートランキングの「U23選手のみ表示」</h1>
+<p>承認ゲート: 「ワンストップ」指示により承認済み（2026-12-22）。コミット・push・PR発行まで行う（マージは人間）。<br>対象: サブモジュール <code>cyclox2res_sys</code>（ressys）ブランチ <code>feat/u23-filter</code>。記録は cyclox2_docker のブランチ <code>claude/u23-athlete-filter-b6a733</code>。</p>
+<ul>
+<li class="task"><span class="box done">☑</span> 1. 準備
+<ul>
+<li class="task"><span class="box done">☑</span> 1.1 お試し版（未コミット、ブランチ <code>feat/u23-filter-trial</code>）を <code>feat/u23-filter</code> に改名し、設計どおりに整える前提で作業する
+</li>
+<li class="task"><span class="box done">☑</span> 1.2 変更前（<code>2ba187e</code>）と変更後の使い捨てコンテナを用意する（変更前=8085、変更後=8083。8082・8084 は他の作業が使用中）
+</li></ul>
+</li>
+<li class="task"><span class="box done">☑</span> 2. テスト先行（RED）— T1〜T7
+<ul>
+<li class="task"><span class="box done">☑</span> 2.1 <code>tools/test_has_hint_flag.php</code>（T1）を作成し、変更前のモデルで失敗することを確認
+</li>
+<li class="task"><span class="box done">☑</span> 2.2 <code>tools/check_u23_filter.py</code>（T2〜T5）を作成し、変更前コンテナに対して T2 が失敗することを確認。T3/T4 のベースライン HTML を保存
+</li>
+<li class="task"><span class="box done">☑</span> 2.3 ブラウザ検査（T6/T7）の手順を <code>test-results.md</code> に先行記載
+</li></ul>
+</li>
+<li class="task"><span class="box done">☑</span> 3. 実装（GREEN）— 要件1〜4
+<ul>
+<li class="task"><span class="box done">☑</span> 3.1 <code>Pointseries_model::has_hint_flag</code> を静的メソッドにする
+</li>
+<li class="task"><span class="box done">☑</span> 3.2 <code>Point_series::view()</code> で <code>u23_filter_enabled</code> を設定
+</li>
+<li class="task"><span class="box done">☑</span> 3.3 <code>point_series/view.php</code>: 0人時非表示、<code>hidden</code> と JS での解除、<code>u23_racer</code> は表示時のみ、インラインの style を削除
+</li>
+<li class="task"><span class="box done">☑</span> 3.4 <code>ressys_util.css</code> に抽出ツールの規則を追記
+</li>
+<li class="task"><span class="box done">☑</span> 3.5 <code>php -l</code>、T1〜T7 を実行して GREEN を確認し <code>test-results.md</code> に記録
+</li></ul>
+</li>
+<li class="task"><span class="box done">☑</span> 4. 検証
+<ul>
+<li class="task"><span class="box done">☑</span> 4.1 tester による独立検証
+</li>
+<li class="task"><span class="box done">☑</span> 4.2 reviewer（Opus、フレッシュ・反証的）による AI レビュー。結果を <code>ai-review.md</code> に記録
+</li>
+<li class="task"><span class="box done">☑</span> 4.3 <code>integration-test-checklist.md</code> を作成（人間の目視確認用）
+</li></ul>
+</li>
+<li class="task"><span class="box">☐</span> 5. 反映
+<ul>
+<li class="task"><span class="box done">☑</span> 5.1 ressys: コミット → push → PR（cyclox-dev/cyclox2res-sys#31、コミット <code>dda04d7</code>）
+</li>
+<li class="task"><span class="box done">☑</span> 5.2 cyclox2_docker: spec・二次成果物をコミット → push → PR
+</li>
+<li class="task"><span class="box">☐</span> 5.3 ressys の PR がマージされた後、cyclox2_docker でサブモジュールのポインタを同期する（マージは人間）
+</li></ul>
+</li></ul>
+<h2>要件トレーサビリティ</h2>
+<table><thead><tr><th>要件</th><th>タスク / テスト</th></tr></thead><tbody>
+<tr><td>1.1, 1.2 スイッチ判定</td><td>3.1, 3.2 / T1</td></tr>
+<tr><td>1.3, 1.4 cyclox2 不変</td><td>— / T8</td></tr>
+<tr><td>2.1 表示条件</td><td>3.3 / T2</td></tr>
+<tr><td>2.2 無効時 HTML 不変</td><td>3.3 / T3</td></tr>
+<tr><td>2.3 0人時非表示</td><td>3.3 / T5</td></tr>
+<tr><td>2.4 JS 無効時</td><td>3.3, 3.4 / T7</td></tr>
+<tr><td>3.1〜3.5 切替</td><td>3.3, 3.4 / T6</td></tr>
+<tr><td>4.1 順位・値不変</td><td>3.3 / T4</td></tr>
+<tr><td>4.2, 4.3 注記</td><td>3.3, 3.4 / T2, T6</td></tr>
+</tbody></table>
+</section>
+</main>
+</body>
+</html>

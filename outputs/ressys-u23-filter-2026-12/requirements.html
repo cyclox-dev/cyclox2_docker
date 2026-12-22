@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>要件: JCFエリートランキングの「U23選手のみ表示」</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--ink:#1c2430;--muted:#5b6675;--line:#dde2e9;--accent:#1f5fae;--code:#eef1f5;
+--font-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--surface:#1a2029;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3440;--accent:#7fb2ee;--code:#232b36;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.75;font-size:16px}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+nav a{padding:4px 12px;border:1px solid var(--line);border-radius:999px;color:var(--accent);text-decoration:none;font-size:.9rem;background:var(--surface)}
+nav a.cur{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.src{color:var(--muted);font-size:.85rem;margin:0 0 16px}
+h1{font-size:1.55rem;line-height:1.35;margin:0 0 12px;text-wrap:balance}
+h2{font-size:1.2rem;margin:28px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+h3{font-size:1.05rem;margin:20px 0 8px}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 22px}
+code{font-family:var(--font-mono);font-size:.86em;background:var(--code);border-radius:4px;padding:1px 5px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:.85rem;line-height:1.55}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:.92rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+blockquote{margin:8px 0;padding:6px 14px;border-left:4px solid var(--accent);color:var(--muted)}
+ul{padding-left:1.4em;margin:6px 0}
+li.task{list-style:none;margin-left:-1.2em}
+.box{display:inline-block;width:1em;text-align:center;color:var(--muted)}
+.box.done{color:#1b7a43}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="requirements.html" class="cur">要件</a><a href="design.html">設計</a><a href="tasks.html">タスク</a></nav>
+<p class="src">一次成果物 <code>.kiro/specs/ressys-u23-filter-2026-12/requirements.md</code> から自動生成（手編集しない）</p>
+<section class="card">
+<h1>要件: JCFエリートランキングの「U23選手のみ表示」</h1>
+<p>Tier: 2 ／ 対象リポジトリ: <code>cyclox2res_sys</code>（ressys）。cyclox2（<code>cyclox2web</code>）はコード変更なし（hint 欄の設定のみ）。</p>
+<h2>背景</h2>
+<ul>
+<li>ressys のポイントシリーズ詳細（<code>/point_series/{id}</code>）は、U23以下の選手の名前末尾に <code>*</code> を付けて表示している（<code>*</code> は cyclox2 が集計時に付与）。
+</li>
+<li>JCF の男女エリートランキングを見る人が、その中の U23 選手だけを一覧したいという要望がある。
+</li>
+<li>ただし抽出結果は「U23ランキング」ではない。独自ランキングに見えない「抽出ツール」として提供する。
+</li></ul>
+<h2>用語</h2>
+<ul>
+<li><strong>U23選手行</strong>: ランキング表の行のうち、選手名が <code>*</code> で終わる行。
+</li>
+<li><strong>抽出ツール</strong>: 「U23選手のみ表示」の切替ボタンと注記のまとまり。
+</li>
+<li><strong>スイッチ</strong>: <code>point_series.hint</code> に含まれるフラグ <code>u23_filter</code>。
+</li></ul>
+<h2>要件</h2>
+<h3>要件1: シリーズ単位のスイッチ</h3>
+<p>1.1 ポイントシリーズの hint をカンマで区切った要素のいずれかが（前後の空白を除いて）<code>u23_filter</code> と完全一致するとき、ressys はそのシリーズを「抽出ツール有効」として扱う。<br>1.2 hint が空・NULL のとき、または <code>u23_filter</code> と完全一致する要素が無いとき（<code>u23_filter:1</code>、<code>xu23_filter</code> などを含む）、ressys は「抽出ツール無効」として扱う。<br>1.3 スイッチは cyclox2 管理画面の既存の hint 欄で設定でき、cyclox2 のコード・DB定義の変更を伴わない。<br>1.4 hint に <code>u23_filter</code> があっても、cyclox2 のランキング集計・ポイント付与の結果は変わらない。</p>
+<h3>要件2: 抽出ツールの表示条件</h3>
+<p>2.1 抽出ツール有効のシリーズで、U23選手行が1行以上あるとき、ressys はランキング表の直前に抽出ツールを表示する。<br>2.2 抽出ツール無効のシリーズでは、ressys は抽出ツールを表示せず、ページの HTML を変更前と同一にする。<br>2.3 抽出ツール有効でも U23選手行が0行のとき、ressys は抽出ツールを表示しない。<br>2.4 JavaScript が動かない環境では、抽出ツール（ボタン）を表示しない。ランキング表は全選手のまま表示される。</p>
+<h3>要件3: 切替の動作</h3>
+<p>3.1 ページを開いた直後は、全選手を表示する（抽出OFF）。<br>3.2 「U23選手のみ表示」ボタンを押すと、ressys は U23選手行以外の行を隠し、ボタンの文言を「全選手を表示」に変える。<br>3.3 「全選手を表示」ボタンを押すと、ressys は全行を表示に戻し、ボタンの文言を「U23選手のみ表示」に戻す。<br>3.4 切替は画面上だけで行い、URL を変えない（抽出結果を独立したページとして共有できないようにする）。<br>3.5 ボタンの押下状態を <code>aria-pressed</code> で示す。</p>
+<h3>要件4: 独自ランキングに見せない</h3>
+<p>4.1 抽出中も、順位列はランキング本来の順位をそのまま表示する（付け直さない）。ポイント・チーム等の値も変えない。<br>4.2 抽出中は、ランキングから U23 以下の選手（* 印）を抜き出した表示であること、該当人数、順位・ポイントはこのランキングのものであり U23 の独自ランキングではないことを注記で示す。<br>4.3 抽出OFFのときは注記を表示しない。</p>
+<h2>範囲外</h2>
+<ul>
+<li>cyclox2 側の専用カラム・管理画面のチェックボックス（専用カラム案）。
+</li>
+<li><code>point_series/index</code>、<code>__view.php</code>、AJOCC ランキング（<code>ajocc_ranking</code>）画面。
+</li>
+<li><code>*</code> の付与ロジック（U23の判定）そのもの。
+</li>
+<li>本番DBの hint 設定（本番反映時に別途、人間の明示指示で行う）。
+</li></ul>
+</section>
+</main>
+</body>
+</html>
