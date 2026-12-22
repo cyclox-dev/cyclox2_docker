@@ -168,3 +168,17 @@ cd /var/www/html/app && sudo -u apache Console/cake uci_ranking update
 ## 公開までに人間が確認すること
 
 - UCI DataRide の利用条件: 2026-12-22 に人間が問題なしと判断。
+
+## 改修の反映（タスク 5.6、2026-12-22 実施）
+
+公開サイトだけ。DB・cron・管理システムの変更はない。`ssh -t ressys-prod` で入る。
+
+```bash
+cd /var/www/html/ajocc_xsys
+sudo git fetch origin
+git log --oneline HEAD..origin/main
+sudo git merge --ff-only origin/main
+git log --oneline -1
+```
+
+反映後の HEAD は `8f84e75`。切り戻しは `sudo git reset --keep d99c323`。

@@ -1,0 +1,52 @@
+<li class="rankings"><img src="https://www.cyclocross.jp/img/sp/navi-rankings.png" width="50" height="50" alt="ランキング"><span class="txt">RANKINGS</span>
+  <div class="sub">
+    <ul>
+      <li><a href="https://data.cyclocross.jp/uci_ranking">UCI</a></li>
+      <li><a href="https://data.cyclocross.jp/point_series/496">JCX</a></li>
+      <li><a href="https://data.cyclocross.jp/point_series/374">JCF</a></li>
+      <li><a href="https://data.cyclocross.jp/ajocc_ranking/17/0/C1">AJOCC</a></li>
+      <li><a href="https://data.cyclocross.jp/point_series/457">東北</a></li>
+      <li><a href="https://data.cyclocross.jp/ajocc_ranking/17/26/C1">関東</a></li>
+      <li><a href="https://data.cyclocross.jp/point_series/473">信州</a></li>
+      <li><a href="https://data.cyclocross.jp/ajocc_ranking/17/28/C1">東海</a></li>
+      <li><a href="https://data.cyclocross.jp/point_series/469">関西</a></li>
+      <li><a href="https://data.cyclocross.jp/ajocc_ranking/17/27/C1">もみじ</a></li>
+      <li><a href="https://data.cyclocross.jp/ajocc_ranking/17/29/C1">四国</a></li>
+      <li><a href="https://www.cyclocross.jp/rankings/about-rankings.html">種類と解説</a></li>
+    </ul>
+  </div>
+</li>
+
+/* css/base.css: @media screen and (max-width:800px) の中 */
+#headerMenuMain li.rankings.subOpen_sp { padding-bottom: 245px; }
+
+<!-- テンプレート: jQuery と cmn2018.js を読み込んだ後に追加（cmn2018.js の中には書き足さない） -->
+<script type="text/javascript">
+// RANKINGS のサブメニューは、閉じるアニメーションが終わってから移動する。
+// すぐ移動すると、表示の速いページだけメニューが一瞬で消えて動きが揃わない。
+$(function () {
+	var leaving = false;
+	var isPlainClick = function (e) {
+		return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+	};
+	// 移動を待つ間の再クリック（ダブルタップなど）は無視する。通すとメニューが開き直す。
+	document.addEventListener('click', function (e) {
+		if (!leaving || !isPlainClick(e) || !$(e.target).closest('li.rankings').length) return;
+		e.preventDefault();
+		e.stopPropagation();
+	}, true);
+	// 「戻る」でページが復元されたときに、押せないままにしない
+	$(window).on('pageshow', function () { leaving = false; });
+	$('li.rankings .sub a').on('click', function (e) {
+		// 新しいタブで開く操作はそのまま
+		if (!isPlainClick(e)) return;
+		e.preventDefault();
+		leaving = true;
+		var url = this.href;
+		// 閉じるアニメーション（cmn2018.js、li.rankings の click）が始まってから待つ
+		setTimeout(function () {
+			$('li.rankings .sub').promise().done(function () { location.href = url; });
+		}, 0);
+	});
+});
+</script>
