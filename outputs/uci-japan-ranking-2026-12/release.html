@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UCIランキング 本番リリース手順</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2430;--mu:#5d6878;--ln:#dde1e8;--ac:#2257b5;--wa:#a4540a;--wabg:#fff3e2;--okbg:#eaf6ee;--ok:#1d6b3a;--pre:#f0f2f6}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c212a;--fg:#e8ebf1;--mu:#9aa5b6;--ln:#323a47;--ac:#7faaff;--wa:#ffb867;--wabg:#33261a;--okbg:#18301f;--ok:#7fd39a;--pre:#12151b}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:24px 16px 60px}h1{font-size:23px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 10px}h3{margin:6px 0;font-size:16px}
+.sub{color:var(--mu)}.flow{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}.flow div{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:13px;flex:1;min-width:120px}.flow div.db{border-color:var(--wa);background:var(--wabg)}.flow b{display:block}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.box{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px 14px}.box.warn{border-color:var(--wa);background:var(--wabg)}
+.st{display:flex;gap:12px;margin-bottom:14px}.no{flex:0 0 34px;height:34px;border-radius:50%;background:var(--ac);color:var(--card);display:flex;align-items:center;justify-content:center;font-weight:700}.no.db{background:var(--wa)}.bd{flex:1;min-width:0;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px 14px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px}.w,.who{border:1px solid var(--ln);border-radius:99px;padding:0 9px}.who.db{color:var(--wa);border-color:var(--wa)}
+pre{background:var(--pre);border-radius:8px;padding:10px;overflow-x:auto;font-size:12.5px;line-height:1.6}.ok{background:var(--okbg);border-radius:8px;padding:8px 12px;margin-top:8px}.ok b{color:var(--ok);margin-right:8px}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:13.5px}td,th{border:1px solid var(--ln);padding:6px 9px;text-align:left;vertical-align:top}.wrap{overflow-x:auto}code{font-size:.92em}
+</style></head><body><main>
+<h1>UCI日本人ランキング 本番リリース手順</h1><div class="sub">2026-12-22 に手順1〜5を実施し、公開しました。残りは定期実行の初回の確認です。</div>
+<div class="flow"><div><b>事前確認</b>定期実行と権限</div><div class="db"><b>1 表を作る</b>本番DBへの書き込み</div><div><b>2 管理システム</b>コード更新</div><div><b>3 手動で取得</b>4区分が入る</div><div><b>4 公開サイト</b>ここで公開される</div><div><b>5 定期実行</b>3時間ごと</div></div>
+<h2>調査で分かったこと</h2>
+<div class="g">
+<div class="box warn"><h3>そのままでは更新が止まる</h3>管理システムに未コミットの変更が3件あり、<code>bootstrap.php</code> は今回も変わります。手元の変更はコメント1行なので、退避して反映し、戻します。模擬環境で戻せることを確認しました。</div>
+<div class="box"><h3>問題なし</h3>両方の版は今回のPRの直前。本番の PHP 5.6 / 7.1 で構文確認を通過。複製は一致。管理システムから UCI に届き、必要な PHP 拡張もあります。公開サイトの手元の追跡外ファイルは重なりません。</div>
+<div class="box"><h3>事前確認は完了</h3>定期実行は root の crontab（今回の45分は既存と重なりません）。公開サイトのアプリ用DBユーザーは <code>cyclox2</code>.* の権限があり、新しい表を読めます。</div>
+</div>
+<h2>始める前に決めること</h2><div class="box warn"><b>UCI DataRide の利用条件</b>は未確認です。公開するかどうかを判断してください。</div>
+<h2>リリース</h2><div class="st"><div class="no db">1</div><div class="bd"><div class="meta"><span class="w">cyclox2 本番DB</span><span class="who db">本番DB書き込み・私が実行（直前に再確認）</span></div><h3>表 uci_rankings を作る</h3><p>追加する表は1つ、既存の行への影響は0件です。実行するSQL:</p><pre>-- uci-japan-ranking-2026-12: UCIランキング（日本人選手）の最新分を区分ごとに1行で持つ表。
+-- 【重要】先に USE cyclox2 を実行すること。公開サイトへの複製は、実行時に選んでいる
+-- データベースで対象かどうかが決まる（replicate-do-db=cyclox2）。
+-- 作成後は app/tmp/cache/models を空にすること（テーブル一覧がキャッシュされるため）。
+USE cyclox2;
+
+CREATE TABLE uci_rankings (
+  category_code varchar(8)   NOT NULL COMMENT &#x27;ME/WE/MJ/WJ&#x27;,
+  ranking_name  varchar(255) NOT NULL COMMENT &#x27;UCI のランキング名（出典の表示に使う）&#x27;,
+  computed_at   datetime     NOT NULL COMMENT &#x27;UCI の計算日時（日本時間）&#x27;,
+  riders_json   mediumtext   NOT NULL COMMENT &#x27;日本人選手の一覧。0名は []&#x27;,
+  fetched_at    datetime     NOT NULL COMMENT &#x27;取得した日時&#x27;,
+  PRIMARY KEY (category_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;</pre><div class="ok"><b>ここで確認</b>cyclox2 と ressys の両方に表がある。ressys に無ければ複製を確かめ、先へ進まない。</div></div></div><div class="st"><div class="no run">2</div><div class="bd"><div class="meta"><span class="w">cyclox2svr</span><span class="who run">あなたが実行（sudo）</span></div><h3>管理システムのコードを更新する</h3><p><code>ssh -t cyclox2-prod</code> で入り、1行ずつ。一時的に消えるのはコメント行だけです。</p><pre>cd /var/www/html
+git diff app/Config/bootstrap.php &gt; ~/tmp/uci_release_bootstrap_local.patch
+cat ~/tmp/uci_release_bootstrap_local.patch
+sudo git fetch origin
+git log --oneline HEAD..origin/main
+sudo git checkout -- app/Config/bootstrap.php
+sudo git merge --ff-only origin/main
+sudo git apply ~/tmp/uci_release_bootstrap_local.patch
+git status --short
+git log --oneline -1
+php -l app/Config/bootstrap.php
+sudo -u apache rm app/tmp/cache/models/myapp_cake_model_default_cyclox2_list</pre><div class="ok"><b>ここで確認</b>patch はコメント1行だけ／取り込むのは今回のPR分だけ／HEAD が <code>7d3138c</code>／手元変更は3件のまま／管理画面が開く。</div></div></div><div class="st"><div class="no run">3</div><div class="bd"><div class="meta"><span class="w">cyclox2svr</span><span class="who run">あなたが実行（sudo）</span></div><h3>手動で1回取得する</h3><pre>cd /var/www/html/app &amp;&amp; sudo -u apache Console/cake uci_ranking update</pre><div class="ok"><b>ここで確認</b>4区分が <code>updated</code>。両方のDBに4行あり、計算日時が一致。ここは私が読み取りで確かめます。</div></div></div><div class="st"><div class="no run">4</div><div class="bd"><div class="meta"><span class="w">ressys</span><span class="who run">あなたが実行（sudo）</span></div><h3>公開サイトのコードを更新する（ここで公開）</h3><pre>cd /var/www/html/ajocc_xsys
+sudo git fetch origin
+git log --oneline HEAD..origin/main
+sudo git merge --ff-only origin/main
+git log --oneline -1</pre><div class="ok"><b>ここで確認</b>HEAD が <code>d99c323</code>／5区分が開き件数がログと合う／RANKINGS の先頭に「UCI」／選手リンクが移動する／既存のランキングが今までどおり。「ランキングデータがありません。」なら権限とログを確認。</div></div></div><div class="st"><div class="no run">5</div><div class="bd"><div class="meta"><span class="w">cyclox2svr</span><span class="who run">あなたが実行（sudo）</span></div><h3>定期実行を登録する</h3><p>root の crontab（<code>sudo crontab -e</code>）に1行足します。</p><pre>45 1-22/3 * * * cd /var/www/html/app &amp;&amp; Console/cake uci_ranking update &gt;/dev/null 2&gt;&amp;1</pre><div class="ok"><b>ここで確認</b>次の回のあと、ログに <code>same</code> か <code>updated</code>。</div></div></div><h2>切り戻し</h2><div class="wrap"><table><tr><th>戻すもの</th><th>操作</th><th>影響</th></tr><tr><td>公開ページ</td><td><code>sudo git reset --keep 2ba187e</code>（ressys）</td><td>メニューとページが消える。追跡外ファイルは残る</td></tr><tr><td>取得</td><td>cron の行を消す</td><td>表示は最後の時点のまま</td></tr><tr><td>管理システムのコード・表</td><td>戻さなくてよい</td><td>cron が無ければ動かない。表は他に影響しない</td></tr></table></div>
+<h2>時間帯</h2><div class="box">大会日や、リザルトの取り込みが集中する時間を避けた平日をおすすめします。手順1から4は続けて行い、5は取得を確認してから登録します。</div></main></body></html>
