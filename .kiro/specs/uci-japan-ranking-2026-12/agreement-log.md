@@ -108,3 +108,5 @@
 - 管理システム: cyclox-dev/cyclox2web#35
 - 公開サイト: cyclox-dev/cyclox2res-sys#32（お試し版 #30 を置き換える）
 - 親リポジトリ: この記録と仕様。サブモジュールのポインタは上の2件のマージ後に同期する
+
+2026-12-22: 人間の指示でマージした（cyclox2web#35、cyclox2res-sys#32）。サブモジュールのポインタを同期し、cyclox2_docker#111 をマージする。お試し版の cyclox2res-sys#30 は閉じる。
