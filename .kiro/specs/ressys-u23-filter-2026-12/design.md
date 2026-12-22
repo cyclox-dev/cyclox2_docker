@@ -33,10 +33,14 @@ $data['u23_filter_enabled'] = !empty($ranking['series'])
 ### 2.3 `application/views/point_series/view.php`
 
 - `$u23_filter_enabled` が真のとき、`$ranking` の各行で `substr($r['name'], -1) === '*'` を数える（`$u23_count`）。
-- `$u23_filter_enabled && $u23_count > 0` のときだけ（`$show_u23_tool`）、`#cat_tab` の直後・`<table>` の直前に次を出す。
+- `$u23_filter_enabled && $u23_count > 0` のときだけ（`$shows_u23_tool`）、`#cat_tab` の直後・`<table>` の直前に次を出す。
   - `<div class="u23_filter_tool" id="u23_filter_tool" hidden>`: ボタン `#u23_filter_btn`（`aria-pressed="false"`、`aria-controls="jcx_ranking_table"`）と注記 `<p class="u23_filter_notice">`（該当人数を含む）。
   - 直後の `<script>`: `hidden` を外し（JS 無効時は出ない、要件2.4）、ボタンのクリックで `aria-pressed`・文言・`#u23_filter_tool.u23_filter_on`・`#jcx_ranking_table.u23_only` を切り替える。
-- `$show_u23_tool` のとき、U23選手行の `<tr>` に `class="u23_racer"` を付ける。それ以外の行・`$show_u23_tool` が偽のときは `<tr>` のまま（要件2.2: 無効シリーズの HTML は不変）。
+  - 行と注記の表示は JS が直接切り替える（要件5.1、2026-12-22 変更）。
+    - 行: `tbody.ranking_data` の各 `<tr>` について、抽出ON かつ `u23_racer` でない行は `style.display = 'none'`、それ以外は `''` に戻す。
+    - 注記: `<p class="u23_filter_notice" hidden>` とし、JS で `hidden` を付け外しする。
+    - CSS はボタン・注記の見た目だけを受け持ち、表示・非表示の規則は持たない。
+- `$shows_u23_tool` のとき、U23選手行の `<tr>` に `class="u23_racer"` を付ける。それ以外の行・`$shows_u23_tool` が偽のときは `<tr>` のまま（要件2.2: 無効シリーズの HTML は不変）。
 
 注記の文言:
 
@@ -47,13 +51,12 @@ $data['u23_filter_enabled'] = !empty($ranking['series'])
 
 ```css
 /* ポイントシリーズ: U23選手のみ表示（抽出ツール） */
-.u23_filter_tool { margin: 12px 0 8px; text-align: right; }
+.u23_filter_tool { margin: 12px 0 8px; text-align: left; }
 .u23_filter_tool[hidden] { display: none; }
 #u23_filter_btn { cursor: pointer; padding: 6px 14px; border: 1px solid #888; border-radius: 4px; background: #fff; color: #333; font-size: 13px; }
 #u23_filter_btn[aria-pressed="true"] { background: #555; border-color: #555; color: #fff; }
-.u23_filter_notice { display: none; margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #e0a000; background: #fff8e1; font-size: 13px; line-height: 1.6; text-align: left; }
-.u23_filter_tool.u23_filter_on .u23_filter_notice { display: block; }
-#jcx_ranking_table.u23_only tbody.ranking_data tr:not(.u23_racer) { display: none; }
+.u23_filter_notice { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #e0a000; background: #fff8e1; font-size: 13px; line-height: 1.6; text-align: left; }
+.u23_filter_notice[hidden] { display: none; }
 ```
 
 ## 3. 設計判断
@@ -62,6 +65,8 @@ $data['u23_filter_enabled'] = !empty($ranking['series'])
 - **hint のフラグ形式**: 既存の `only_jcfer` と同じ「`:` の無い要素」の形にした。cyclox2 の解析はこの形の未知要素を無視する（要件1.4）。
 - **静的メソッド**: CodeIgniter のモデルは生成時に DB 接続するため、単体検査用に静的にした。
 - **0人のとき非表示**: 押しても空の表になるだけのボタンは出さない（要件2.3）。
+- **表示切替を JS で直接行う**（2026-12-22 変更）: 当初は CSS のクラスで行と注記を隠していた。目視確認で、古い `ressys_util.css` がキャッシュされたブラウザでは押しても行が隠れず、動いていないように見えた（r-MINOR-2 の弱点が実際に出た）。CSS に頼らないよう JS で直接切り替える。`u23_only`・`u23_filter_on` のクラスは、見た目を調整するための目印として残す。
+- **ボタンは左寄せ**（2026-12-22 人間の指示）: 位置はタブと表の間のまま。
 - **URL 非変更**: クエリパラメータ方式にすると抽出結果のリンクが独立ランキングとして出回りうるため採らない（要件1の趣旨）。
 
 ## 4. 技術要件・制約チェック
@@ -80,10 +85,12 @@ $data['u23_filter_enabled'] = !empty($ranking['series'])
 | # | 検査 | 要件 |
 |---|---|---|
 | T1 | `has_hint_flag` の判定表（空、NULL、`u23_filter`、前後空白、他キーとの併記、`u23_filter:1`、`xu23_filter`、`U23_FILTER`） | 1.1, 1.2 |
-| T2 | 有効シリーズ（374/377）の HTML: 抽出ツールが1つ、`hidden` 付き、`u23_racer` の行数＝名前が `*` で終わる行数＝注記の人数、`u23_racer` が `*` 行にだけ付く | 2.1, 4.2 |
+| T2 | 有効シリーズ（374/377）の HTML: 抽出ツールが1つ、`hidden` 付き、注記も `hidden` 付き、`u23_racer` の行数＝名前が `*` で終わる行数＝注記の人数、`u23_racer` が `*` 行にだけ付く | 2.1, 4.2 |
 | T3 | 無効シリーズ（ローカルの全公開ポイントシリーズ）の HTML が変更前と完全一致 | 2.2 |
 | T4 | 有効シリーズの HTML から抽出ツールと `class="u23_racer"` を除くと変更前と完全一致（順位・値が不変） | 4.1 |
 | T5 | 有効だが U23 が0人のシリーズ（一時的に hint を設定）で抽出ツールが出ない | 2.3 |
 | T6 | ブラウザで切替: 初期は全行表示・注記なし、押下で U23 行のみ・文言・aria-pressed・注記表示、再押下で元に戻る、URL 不変 | 3.1〜3.5, 4.3 |
 | T7 | JS 無効のブラウザでボタンが見えず、全行表示 | 2.4 |
+| T9 | `ressys_util.css` を外した状態（スタイルシートを無効化）でも、切替で行と注記が正しく出し入れされる | 5.1 |
+| T10 | ボタンが左寄せで、タブと表の間にある（ボタンの左端が表の左端とそろう） | 2.5 |
 | T8 | cyclox2 の hint 解析が `u23_filter` を無視する（コード確認と、cyclox2 の既存テストがあれば実行） | 1.4 |

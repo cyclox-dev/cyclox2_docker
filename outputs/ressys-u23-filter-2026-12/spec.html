@@ -60,11 +60,13 @@ li.task{list-style:none;margin-left:-1.2em}
 <h3>要件1: シリーズ単位のスイッチ</h3>
 <p>1.1 ポイントシリーズの hint をカンマで区切った要素のいずれかが（前後の空白を除いて）<code>u23_filter</code> と完全一致するとき、ressys はそのシリーズを「抽出ツール有効」として扱う。<br>1.2 hint が空・NULL のとき、または <code>u23_filter</code> と完全一致する要素が無いとき（<code>u23_filter:1</code>、<code>xu23_filter</code> などを含む）、ressys は「抽出ツール無効」として扱う。<br>1.3 スイッチは cyclox2 管理画面の既存の hint 欄で設定でき、cyclox2 のコード・DB定義の変更を伴わない。<br>1.4 hint に <code>u23_filter</code> があっても、cyclox2 のランキング集計・ポイント付与の結果は変わらない。</p>
 <h3>要件2: 抽出ツールの表示条件</h3>
-<p>2.1 抽出ツール有効のシリーズで、U23選手行が1行以上あるとき、ressys はランキング表の直前に抽出ツールを表示する。<br>2.2 抽出ツール無効のシリーズでは、ressys は抽出ツールを表示せず、ページの HTML を変更前と同一にする。<br>2.3 抽出ツール有効でも U23選手行が0行のとき、ressys は抽出ツールを表示しない。<br>2.4 JavaScript が動かない環境では、抽出ツール（ボタン）を表示しない。ランキング表は全選手のまま表示される。</p>
+<p>2.1 抽出ツール有効のシリーズで、U23選手行が1行以上あるとき、ressys はランキング表の直前に抽出ツールを表示する。<br>2.2 抽出ツール無効のシリーズでは、ressys は抽出ツールを表示せず、ページの HTML を変更前と同一にする。<br>2.3 抽出ツール有効でも U23選手行が0行のとき、ressys は抽出ツールを表示しない。<br>2.4 JavaScript が動かない環境では、抽出ツール（ボタン）を表示しない。ランキング表は全選手のまま表示される。<br>2.5 抽出ツールのボタンは、ランキング表の上側（シリーズ切替タブと表の間）に左寄せで置く。（2026-12-22 追加）</p>
 <h3>要件3: 切替の動作</h3>
 <p>3.1 ページを開いた直後は、全選手を表示する（抽出OFF）。<br>3.2 「U23選手のみ表示」ボタンを押すと、ressys は U23選手行以外の行を隠し、ボタンの文言を「全選手を表示」に変える。<br>3.3 「全選手を表示」ボタンを押すと、ressys は全行を表示に戻し、ボタンの文言を「U23選手のみ表示」に戻す。<br>3.4 切替は画面上だけで行い、URL を変えない（抽出結果を独立したページとして共有できないようにする）。<br>3.5 ボタンの押下状態を <code>aria-pressed</code> で示す。</p>
 <h3>要件4: 独自ランキングに見せない</h3>
 <p>4.1 抽出中も、順位列はランキング本来の順位をそのまま表示する（付け直さない）。ポイント・チーム等の値も変えない。<br>4.2 抽出中は、ランキングから U23 以下の選手（* 印）を抜き出した表示であること、該当人数、順位・ポイントはこのランキングのものであり U23 の独自ランキングではないことを注記で示す。<br>4.3 抽出OFFのときは注記を表示しない。</p>
+<h3>要件5: スタイルシートに依存しない動作（2026-12-22 追加）</h3>
+<p>5.1 行の表示・非表示と注記の表示・非表示は、<code>ressys_util.css</code> が読み込めない、または古い版がキャッシュされている場合でも、要件3・4のとおりに動く。</p>
 <h2>範囲外</h2>
 <ul>
 <li>cyclox2 側の専用カラム・管理画面のチェックボックス（専用カラム案）。
@@ -108,26 +110,34 @@ li.task{list-style:none;margin-left:-1.2em}
 <ul>
 <li><code>$u23_filter_enabled</code> が真のとき、<code>$ranking</code> の各行で <code>substr($r['name'], -1) === '*'</code> を数える（<code>$u23_count</code>）。
 </li>
-<li><code>$u23_filter_enabled &amp;&amp; $u23_count &gt; 0</code> のときだけ（<code>$show_u23_tool</code>）、<code>#cat_tab</code> の直後・<code>&lt;table&gt;</code> の直前に次を出す。
+<li><code>$u23_filter_enabled &amp;&amp; $u23_count &gt; 0</code> のときだけ（<code>$shows_u23_tool</code>）、<code>#cat_tab</code> の直後・<code>&lt;table&gt;</code> の直前に次を出す。
 <ul>
 <li><code>&lt;div class="u23_filter_tool" id="u23_filter_tool" hidden&gt;</code>: ボタン <code>#u23_filter_btn</code>（<code>aria-pressed="false"</code>、<code>aria-controls="jcx_ranking_table"</code>）と注記 <code>&lt;p class="u23_filter_notice"&gt;</code>（該当人数を含む）。
 </li>
 <li>直後の <code>&lt;script&gt;</code>: <code>hidden</code> を外し（JS 無効時は出ない、要件2.4）、ボタンのクリックで <code>aria-pressed</code>・文言・<code>#u23_filter_tool.u23_filter_on</code>・<code>#jcx_ranking_table.u23_only</code> を切り替える。
+</li>
+<li>行と注記の表示は JS が直接切り替える（要件5.1、2026-12-22 変更）。
+<ul>
+<li>行: <code>tbody.ranking_data</code> の各 <code>&lt;tr&gt;</code> について、抽出ON かつ <code>u23_racer</code> でない行は <code>style.display = 'none'</code>、それ以外は <code>''</code> に戻す。
+</li>
+<li>注記: <code>&lt;p class="u23_filter_notice" hidden&gt;</code> とし、JS で <code>hidden</code> を付け外しする。
+</li>
+<li>CSS はボタン・注記の見た目だけを受け持ち、表示・非表示の規則は持たない。
+</li></ul>
 </li></ul>
 </li>
-<li><code>$show_u23_tool</code> のとき、U23選手行の <code>&lt;tr&gt;</code> に <code>class="u23_racer"</code> を付ける。それ以外の行・<code>$show_u23_tool</code> が偽のときは <code>&lt;tr&gt;</code> のまま（要件2.2: 無効シリーズの HTML は不変）。
+<li><code>$shows_u23_tool</code> のとき、U23選手行の <code>&lt;tr&gt;</code> に <code>class="u23_racer"</code> を付ける。それ以外の行・<code>$shows_u23_tool</code> が偽のときは <code>&lt;tr&gt;</code> のまま（要件2.2: 無効シリーズの HTML は不変）。
 </li></ul>
 <p>注記の文言:</p>
 <blockquote>このランキングから U23 以下の選手（* 印）だけを抜き出して表示しています（N名）。<br>順位・ポイントはこのランキングのものをそのまま表示しており、U23 の独自ランキングではありません。</blockquote>
 <h3>2.4 <code>public/assets/css/ressys_util.css</code>（末尾に追記）</h3>
 <pre><code>/* ポイントシリーズ: U23選手のみ表示（抽出ツール） */
-.u23_filter_tool { margin: 12px 0 8px; text-align: right; }
+.u23_filter_tool { margin: 12px 0 8px; text-align: left; }
 .u23_filter_tool[hidden] { display: none; }
 #u23_filter_btn { cursor: pointer; padding: 6px 14px; border: 1px solid #888; border-radius: 4px; background: #fff; color: #333; font-size: 13px; }
 #u23_filter_btn[aria-pressed="true"] { background: #555; border-color: #555; color: #fff; }
-.u23_filter_notice { display: none; margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #e0a000; background: #fff8e1; font-size: 13px; line-height: 1.6; text-align: left; }
-.u23_filter_tool.u23_filter_on .u23_filter_notice { display: block; }
-#jcx_ranking_table.u23_only tbody.ranking_data tr:not(.u23_racer) { display: none; }</code></pre>
+.u23_filter_notice { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #e0a000; background: #fff8e1; font-size: 13px; line-height: 1.6; text-align: left; }
+.u23_filter_notice[hidden] { display: none; }</code></pre>
 <h2>3. 設計判断</h2>
 <ul>
 <li>**名前末尾 <code>*</code> で判定**: 生年月日から再判定すると cyclox2 の判定（シーズン終了日時点の UCI 年齢）と食い違う恐れがある。<code>*</code> は同じ表に見えている印そのものなので、利用者の認識とも一致する。名前自体が <code>*</code> で終わる選手はいない前提（現データで該当なし）。
@@ -137,6 +147,10 @@ li.task{list-style:none;margin-left:-1.2em}
 <li><strong>静的メソッド</strong>: CodeIgniter のモデルは生成時に DB 接続するため、単体検査用に静的にした。
 </li>
 <li><strong>0人のとき非表示</strong>: 押しても空の表になるだけのボタンは出さない（要件2.3）。
+</li>
+<li><strong>表示切替を JS で直接行う</strong>（2026-12-22 変更）: 当初は CSS のクラスで行と注記を隠していた。目視確認で、古い <code>ressys_util.css</code> がキャッシュされたブラウザでは押しても行が隠れず、動いていないように見えた（r-MINOR-2 の弱点が実際に出た）。CSS に頼らないよう JS で直接切り替える。<code>u23_only</code>・<code>u23_filter_on</code> のクラスは、見た目を調整するための目印として残す。
+</li>
+<li><strong>ボタンは左寄せ</strong>（2026-12-22 人間の指示）: 位置はタブと表の間のまま。
 </li>
 <li><strong>URL 非変更</strong>: クエリパラメータ方式にすると抽出結果のリンクが独立ランキングとして出回りうるため採らない（要件1の趣旨）。
 </li></ul>
@@ -152,12 +166,14 @@ li.task{list-style:none;margin-left:-1.2em}
 <h2>5. テスト方針</h2>
 <table><thead><tr><th>#</th><th>検査</th><th>要件</th></tr></thead><tbody>
 <tr><td>T1</td><td><code>has_hint_flag</code> の判定表（空、NULL、<code>u23_filter</code>、前後空白、他キーとの併記、<code>u23_filter:1</code>、<code>xu23_filter</code>、<code>U23_FILTER</code>）</td><td>1.1, 1.2</td></tr>
-<tr><td>T2</td><td>有効シリーズ（374/377）の HTML: 抽出ツールが1つ、<code>hidden</code> 付き、<code>u23_racer</code> の行数＝名前が <code>*</code> で終わる行数＝注記の人数、<code>u23_racer</code> が <code>*</code> 行にだけ付く</td><td>2.1, 4.2</td></tr>
+<tr><td>T2</td><td>有効シリーズ（374/377）の HTML: 抽出ツールが1つ、<code>hidden</code> 付き、注記も <code>hidden</code> 付き、<code>u23_racer</code> の行数＝名前が <code>*</code> で終わる行数＝注記の人数、<code>u23_racer</code> が <code>*</code> 行にだけ付く</td><td>2.1, 4.2</td></tr>
 <tr><td>T3</td><td>無効シリーズ（ローカルの全公開ポイントシリーズ）の HTML が変更前と完全一致</td><td>2.2</td></tr>
 <tr><td>T4</td><td>有効シリーズの HTML から抽出ツールと <code>class="u23_racer"</code> を除くと変更前と完全一致（順位・値が不変）</td><td>4.1</td></tr>
 <tr><td>T5</td><td>有効だが U23 が0人のシリーズ（一時的に hint を設定）で抽出ツールが出ない</td><td>2.3</td></tr>
 <tr><td>T6</td><td>ブラウザで切替: 初期は全行表示・注記なし、押下で U23 行のみ・文言・aria-pressed・注記表示、再押下で元に戻る、URL 不変</td><td>3.1〜3.5, 4.3</td></tr>
 <tr><td>T7</td><td>JS 無効のブラウザでボタンが見えず、全行表示</td><td>2.4</td></tr>
+<tr><td>T9</td><td><code>ressys_util.css</code> を外した状態（スタイルシートを無効化）でも、切替で行と注記が正しく出し入れされる</td><td>5.1</td></tr>
+<tr><td>T10</td><td>ボタンが左寄せで、タブと表の間にある（ボタンの左端が表の左端とそろう）</td><td>2.5</td></tr>
 <tr><td>T8</td><td>cyclox2 の hint 解析が <code>u23_filter</code> を無視する（コード確認と、cyclox2 の既存テストがあれば実行）</td><td>1.4</td></tr>
 </tbody></table>
 </section>
@@ -212,6 +228,19 @@ li.task{list-style:none;margin-left:-1.2em}
 </li>
 <li class="task"><span class="box">☐</span> 5.3 ressys の PR がマージされた後、cyclox2_docker でサブモジュールのポインタを同期する（マージは人間）
 </li></ul>
+</li>
+<li class="task"><span class="box">☐</span> 6. 目視確認後の修正（2026-12-22 人間の指示）
+<ul>
+<li class="task"><span class="box done">☑</span> 6.1 要件2.5・5.1、設計、テスト（T2 追加条件、T9、T10）を更新
+</li>
+<li class="task"><span class="box done">☑</span> 6.2 検査を追加し、変更前のコードで RED を確認
+</li>
+<li class="task"><span class="box done">☑</span> 6.3 view.php の JS で行と注記を直接切り替え、CSS を左寄せにして表示規則を削除。T1〜T10 で GREEN を確認
+</li>
+<li class="task"><span class="box done">☑</span> 6.4 tester による再検証（Tier 1。人間の選択による）
+</li>
+<li class="task"><span class="box done">☑</span> 6.5 ressys・cyclox2_docker の PR に追加コミットして push（ressys <code>4ac82da</code>）
+</li></ul>
 </li></ul>
 <h2>要件トレーサビリティ</h2>
 <table><thead><tr><th>要件</th><th>タスク / テスト</th></tr></thead><tbody>
@@ -224,6 +253,8 @@ li.task{list-style:none;margin-left:-1.2em}
 <tr><td>3.1〜3.5 切替</td><td>3.3, 3.4 / T6</td></tr>
 <tr><td>4.1 順位・値不変</td><td>3.3 / T4</td></tr>
 <tr><td>4.2, 4.3 注記</td><td>3.3, 3.4 / T2, T6</td></tr>
+<tr><td>2.5 ボタン左寄せ</td><td>6.3 / T10</td></tr>
+<tr><td>5.1 CSS 非依存</td><td>6.3 / T9</td></tr>
 </tbody></table>
 </section>
 </main>

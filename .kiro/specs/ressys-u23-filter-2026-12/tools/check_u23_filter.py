@@ -82,6 +82,8 @@ def cmd_check(base, ids):
         m = re.search(r'（(\d+)名）', page)
         if not m or int(m.group(1)) != len(star):
             problems.append(f"注記の人数 {m.group(1) if m else None} != * 行数 {len(star)}")
+        if '<p class="u23_filter_notice" hidden>' not in page:
+            problems.append("注記に hidden が無い（CSS が無いと常に表示される）")
         if "U23 の独自ランキングではありません" not in page:
             problems.append("独自ランキングではない旨の注記が無い")
         status = "OK" if not problems else "FAIL"
