@@ -212,6 +212,8 @@ sequenceDiagram
 | 5.8, 5.9 | 正常な0名 | UciDatarideClient、UciRankingShell、Uci_ranking_builder、view | 0名の判定 |
 | 5.10, 5.11 | 全区分0名は保存しない、それ以外は置き換え | UciRankingShell、UciRanking | 保存の判定 |
 | 6.1, 6.2, 6.3 | メニュー | header、routes | |
+| 6.4, 6.5 | サブメニューは閉じ切ってから移動 | header（インラインのスクリプト） | `cmn2018.js`（www 側が配信し両サイトで共用）の閉じる動き `animate(..., 'slow')` の完了を待つ。秒数は固定しない。`cmn2018.js` は変えない |
+| 6.6 | スマホ幅で下の項目に重ねない | ressys_util.css | `li.rankings.subOpen_sp` の下余白を 245px にする（12項目=5段）。項目数が変わったら見直す |
 | 7.1 | 既存データを変えない | 全体 | 書き込み先は `uci_rankings` だけ |
 | 7.2 | 生年だけ表示 | Uci_ranking_builder | 組み立て結果に生年月日を含めない |
 | 7.3 | 他への影響なし | UciRankingShell | 独立したシェルと cron 行 |
