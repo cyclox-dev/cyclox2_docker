@@ -110,3 +110,26 @@ T1〜T10 を再実行し、すべて Pass。追加で次を確認した。
 - JS が無効な状態、幅375px、戻る操作
 
 MINOR 3件（結合試験項目の「右上」、design.md の変数名、`browser_checks.js` が文言を判定していない／T7 の記録漏れ）は対応済み。`browser_checks.js` の判定にボタンの文言を加えた。
+
+## main の取り込みと再確認（2026-12-23）
+
+- **取り込んだもの**: ressys の main（`2ba187e` → `d6357ca`）。UCI ランキング（日本人選手）の追加と、JCF ランキングのタブ順修正（#32〜#35）。マージコミットは `395287c`。
+- **コンフリクト**: `public/assets/css/ressys_util.css` の1件のみ。両方が末尾に追記していた（main は RANKINGS メニューの余白、こちらは U23 抽出ツール）。両方を残して解消した。`Pointseries_model.php` は自動マージ（main 側の追加は先頭の `require_once` とタブ順の並べ替え）。
+- **検査側の修正**: main でモデルの先頭に `require_once(APPPATH . ...)` が入ったため、`tools/test_has_hint_flag.php` で `APPPATH` / `BASEPATH` をモデルの位置から定義するようにした。
+- **確認環境**:
+  - 変更後（8083）・変更前（8085）とも、`views`・`etc`・`libraries`・`config/routes.php` もマウントするようにした。
+  - 変更前の基準は main（`d6357ca`）。
+
+| 確認 | 結果 |
+|---|---|
+| `php -l`（main との差分3ファイル） | OK |
+| main の `tests/*.php`（3本） | tab_order 9件、uci_ranking_builder 93件、uci_ranking_tabs 1件、いずれも失敗0 |
+| T1 | 14件 ALL OK |
+| T2 | 374 / 377 OK（31 / 7） |
+| T3 / T4 | 無効シリーズ344件が main と一致、有効2件 OK |
+| T5 | 506 OK（hint は戻した） |
+| T6 / T9 / T10 | 374 / 377 とも Pass（組み込みブラウザ、www の CSS・JS あり）。タブは main の新しい順（JCF-ME, JCF-WE, JCF-MU23, …） |
+| 他ページ | `/`、`/point_series`、`/point_series/index/before`、`/uci_ranking`、`/ajocc_ranking` が main と同一 |
+| PR | cyclox-dev/cyclox2res-sys#31 は MERGEABLE（CLEAN） |
+
+cyclox2_docker の main（#109、#111〜#115）も取り込んだ。衝突はなかった。

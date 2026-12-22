@@ -7,6 +7,9 @@
 if (!class_exists('CI_Model')) {
 	class CI_Model {}
 }
+// モデルが APPPATH 基準で require_once する（main の point-series-tab-order 以降）ため、モデルの位置から定める
+if (!defined('APPPATH')) define('APPPATH', dirname(dirname(realpath($argv[1]))) . '/');
+if (!defined('BASEPATH')) define('BASEPATH', APPPATH);
 require $argv[1];
 
 $cases = array(
