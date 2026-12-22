@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JCFタブ並び順のレビュー</title>
+<meta name="claude:search" content="シクロクロスのJCFランキングで、カテゴリタブの並び順を直す計画を承認前に確認するページ。変更前後のタブ見本、判定の流れ、過去シーズンへの影響、作業の順番を図で示す。">
+<style>
+:root{--bg:#f4f6f5;--panel:#fff;--ink:#17231e;--sub:#56665e;--line:#d3ddd7;--accent:#1d6b4f;--move:#fff1c2;--moveink:#6a4b00;--font:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101613;--panel:#182019;--ink:#e6eee9;--sub:#9fb0a7;--line:#304038;--accent:#5fc69c;--move:#4a3a08;--moveink:#ffe08a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101613;--panel:#182019;--ink:#e6eee9;--sub:#9fb0a7;--line:#304038;--accent:#5fc69c;--move:#4a3a08;--moveink:#ffe08a}
+/* 縦一列: 前後の見本を先に、判定・影響・作業を後に */
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 var(--font)}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;margin:0 0 4px;text-wrap:balance}
+h2{font-size:17px;margin:32px 0 10px;border-left:4px solid var(--accent);padding-left:10px}
+h3{font-size:14px;margin:16px 0 6px;color:var(--sub)}
+p{margin:6px 0}
+.sub{color:var(--sub)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:3px solid var(--accent);padding-bottom:4px}
+.tabs span{border:1px solid var(--line);border-radius:4px 4px 0 0;padding:3px 8px;font-size:13px}
+.tabs span.on{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.tabs span.mv{background:var(--move);color:var(--moveink)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.step{flex:1 1 180px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+.step b{display:block;color:var(--accent)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;font-size:13px}
+code{font-size:.9em;overflow-wrap:anywhere}
+ol.tl li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>JCFランキングのタブを決めた順に並べる</h1>
+<p class="sub">承認待ち（コードは未変更）。対象は公開サイト data.cyclocross.jp。データベースと管理システムは変えません。</p>
+
+<h2>見え方：今季（19件）</h2>
+<h3>現在（シリーズを作った順）。色つきは位置が変わるタブ</h3>
+<div class="box"><div class="tabs"><span class="on">JCF-ME</span><span>JCF-WE</span><span class="mv">JCF-MJ</span><span class="mv">JCF-WJ</span><span class="mv">JCF-WU17</span><span class="mv">JCF-MU15</span><span class="mv">JCF-WU15</span><span class="mv">JCF-MU17</span><span class="mv">JCF-WM</span><span class="mv">JCF-MU23</span><span>JCF-MM40</span><span>JCF-MM45</span><span>JCF-MM50</span><span>JCF-MM55</span><span>JCF-MM60</span><span>JCF-MM65</span><span>JCF-MM70</span><span class="mv">JCF-MM35</span><span>JCF-MM75</span></div></div>
+<h3>変更後</h3>
+<div class="box"><div class="tabs"><span class="on">JCF-ME</span><span>JCF-WE</span><span class="mv">JCF-MU23</span><span>JCF-MJ</span><span>JCF-WJ</span><span class="mv">JCF-MU17</span><span>JCF-WU17</span><span>JCF-MU15</span><span>JCF-WU15</span><span class="mv">JCF-MM35</span><span>JCF-MM40</span><span>JCF-MM45</span><span>JCF-MM50</span><span>JCF-MM55</span><span>JCF-MM60</span><span>JCF-MM65</span><span>JCF-MM70</span><span>JCF-MM75</span><span class="mv">JCF-WM</span></div></div>
+<p class="sub">合意済み：女子ジュニアと女子U17の間は MU17、女子マスターズ（WM）は末尾。</p>
+
+<h2>並べ方の判定</h2>
+<div class="flow">
+<div class="step"><b>1. 取得</b>シリーズを ID順で取り出す</div>
+<div class="step"><b>2. 整える</b>短縮タイトルの前後の空白と、末尾の年度 <code>(23-24)</code> を除く</div>
+<div class="step"><b>3-a. 表にある</b>順番表の位置に並べる。そのシーズンに無いカテゴリは飛ばす</div>
+<div class="step"><b>3-b. 表にない</b>表にあるものの後ろに、ID順で並べる。JCF以外のシリーズは順番が変わらない</div>
+</div>
+<p>順番表：ME → WE → MU23 → MJ → WJ → MU17 → WU17 → MU15 → WU15 → MM35 → MM40 → MM45 → MM50 → MM55 → MM60 → MM65 → MM70 → MM75 → WM（いずれも <code>JCF-</code> 付き）</p>
+
+<h2>影響する画面</h2>
+<div class="scroll"><table>
+<tr><th>画面</th><th>変わること</th></tr>
+<tr><td>ランキング表のタブ<br><code>/point_series/番号</code></td><td>JCFは過去シーズンを含めて順番表の順になる（下の表）。URL・表示名・順位は変わらない。</td></tr>
+<tr><td>ランキング一覧<br><code>/point_series</code>、<code>/point_series/index/before</code></td><td>JCFのグループ内も同じ順になる。JCF以外は、今は順番の指定が無いためID順に固定する。<strong>未確認：</strong>現在の表示と同じままかは、実装時にローカルで前後を比べる。</td></tr>
+<tr><td>トップページ</td><td>変わらない（ポイントシリーズの一覧を表示していない）。</td></tr>
+</table></div>
+
+<h3>過去シーズンの並び（本番を読み取って確認）</h3>
+<div class="scroll"><table>
+<tr><th>シーズン番号</th><th>現在</th><th>変更後</th></tr>
+<tr><td>14<br>（年度表記と空白あり）</td><td>ME, WE, MJ, WJ, MU17, WU17, MU15, WU15, MM35, MM40, MM50, MM60, WM</td><td>同じ並び</td></tr>
+<tr><td>15</td><td>MJ, WJ, MU17, WU17, MU15, WU15, MM35, MM40, MM50, MM60, WM</td><td>同じ並び</td></tr>
+<tr><td>16</td><td>MJ, WJ, MU17, WU17, MU15, WU15, MM35, MM40, MM45, MM50, MM55, MM60, MM65, MM70, WM, <strong>MU23</strong></td><td><strong>MU23</strong>, MJ, WJ, MU17, WU17, MU15, WU15, MM35, MM40, MM45, MM50, MM55, MM60, MM65, MM70, WM</td></tr>
+<tr><td>17（今季）</td><td colspan="2">上の見本のとおり</td></tr>
+</table></div>
+
+<h2>直すところと注意点</h2>
+<div class="scroll"><table>
+<tr><th>場所</th><th>内容</th></tr>
+<tr><td>新規 <code>application/etc/cyclox/Util/Point_series_tab_order.php</code></td><td>順番表と並べ替え。画面の仕組みやDBに依存しない</td></tr>
+<tr><td><code>Pointseries_model.php</code> の2か所</td><td>タブ取得と一覧取得で並べ替えを使う</td></tr>
+<tr><td>新規 <code>tests/point_series_tab_order_test.php</code></td><td>単体テスト（先に書く）</td></tr>
+</table></div>
+<ul>
+<li>カテゴリを増やしたり短縮タイトルの形を変えたりするときは、順番表の修正が必要です。直さないと、そのタブは末尾に出ます。</li>
+<li>本番の PHP は 7.1.12、ローカルは 7.3 なので、7.1 で動く書き方にします。</li>
+<li>未マージの U23抽出の変更（res-sys #31）も同じファイルを直しています。後からマージする側で競合を確認します。</li>
+<li>依存の追加やURLの変更はありません。</li>
+</ul>
+
+<h2>承認後の順番</h2>
+<ol class="tl">
+<li>テストを書いて失敗を確認する（今季19件、年度表記と空白のある過去分、シーズン16、表に無い名前、JCF以外、空、一覧の形）</li>
+<li>並べ替えを実装し、テストを通す</li>
+<li>タブ取得と一覧取得に適用する</li>
+<li>ローカルの使い捨て環境で画面を確認し、独立した検証役（tester）に確認させる</li>
+<li>コミットとPRを提案する（res-sys の後に本体の参照を更新）</li>
+<li>本番への配置と確認（担当は人）</li>
+</ol>
+<h3>画面で確認すること</h3>
+<ul>
+<li>374番のタブが19件とも上の順で並ぶ</li>
+<li>タブを押すと該当カテゴリに移り、選択表示になる</li>
+<li>過去シーズン（14〜16）のタブも順番表の順になる</li>
+<li>JCF以外のシリーズのタブと一覧の並びが変更前と同じ</li>
+<li>一覧ページ2つのJCFが順番表の順になる</li>
+<li>本番配置後に374番を確認する（担当は人）</li>
+</ul>
+</main>
+</body>
+</html>
