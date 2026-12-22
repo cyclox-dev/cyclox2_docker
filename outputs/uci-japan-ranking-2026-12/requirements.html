@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UCI日本人ランキング 要件</title>
+<meta name="claude:search" content="AJOCCサイトにUCIシクロクロスランキングの日本人選手ページを作るための要件レビュー用ページ。番号つきの画面見本、特別な表示の3例、反映までの時間、失敗時の扱い、選手の結び付け方、やることとやらないことを図で示す。要件定義、仕様レビューとも呼べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--soft:light-dark(#f4f2f0,#1f2228);--ink:light-dark(#1b1b1d,#eceaea);--mut:light-dark(#5e5c60,#a9a7ad);--line:light-dark(#d9d5d2,#3a3d45);--red:light-dark(#d0021b,#ff6b78);--band:light-dark(#c40019,#7d0514);--blue:light-dark(#0b57a4,#86b8f5);--blueb:light-dark(#e3eefb,#17304d);--amb:light-dark(#8a5200,#f2bd62);--ambb:light-dark(#fff0d4,#3d2c0d);--redb:light-dark(#fde6e8,#43161b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}.band>*{max-width:1120px;margin-inline:auto}.band.s{background:var(--soft)}
+header.band{background:var(--band);color:#fff}header p{max-width:44em;margin:10px auto 0}header .st{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-bottom:12px}header .st b{background:#fff;color:#a30015;border-radius:4px;padding:1px 10px}
+h1,h2,h3,p,li{word-break:auto-phrase}h1{font-size:clamp(28px,4.4vw,44px);line-height:1.2;margin:0 auto;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(21px,2.6vw,28px);line-height:1.35;margin:0 auto 8px;text-wrap:balance}h3{font-size:17px;margin:0 0 6px;line-height:1.45}
+p{margin:0 0 10px}.lead{color:var(--mut);margin-bottom:20px}.sm{font-size:14px}.mut{color:var(--mut)}ul,ol{margin:0;padding-left:1.25em}li{margin:4px 0}
+.g2,.g3,.g4{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.g2:not(.wide){grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:900px){.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.box{border:1px solid var(--line);border-radius:8px;padding:16px 18px;background:var(--bg)}.box>:last-child{margin-bottom:0}
+.box.ok{background:var(--blueb);border-color:transparent}.box.keep{background:var(--ambb);border-color:transparent}.box.ng{background:var(--redb);border-color:transparent}
+.t{display:inline-block;font-size:13px;font-weight:700;border-radius:4px;padding:1px 9px;margin-right:6px;white-space:nowrap}.t.b{background:var(--blue);color:var(--bg)}.t.a{background:var(--amb);color:var(--bg)}.t.r{background:var(--red);color:var(--bg)}.t.l{border:1px solid var(--line);color:var(--mut)}
+.n{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;line-height:1;flex:none;vertical-align:middle}
+.notes{list-style:none;padding:0;display:grid;gap:10px}.notes li{display:grid;grid-template-columns:30px minmax(0,1fr);margin:0;font-size:15px;line-height:1.6}.notes b{display:block}
+.mock{background:#fff;color:#222;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13px;line-height:1.5;color-scheme:light}.mock h4{font-size:16px;margin:8px 0}
+.menu,.tabs{display:flex;flex-wrap:wrap;gap:4px}.menu{justify-content:center;gap:16px;border-bottom:1px solid #ddd;padding-bottom:8px;margin-bottom:4px;font-weight:700;font-size:12px}.menu .on{color:#d0021b}.sub{display:flex;gap:6px;justify-content:center;margin:6px 0 10px;flex-wrap:wrap}.sub span:not(.n){border:1px solid #bbb;padding:2px 12px}.sub .new{background:#d0021b;color:#fff;border-color:#d0021b}
+.tabs span:not(.n){background:#ddd;color:#444;padding:4px 8px;border-radius:3px 3px 0 0}.tabs span.on:not(.n){background:#e8301f;color:#fff}.tabs .n{align-self:center}.tabs{border-bottom:2px solid #ccc}
+.mock table{border-collapse:collapse;margin:0 0 10px;font-size:12.5px}.mock th,.mock td{border:1px solid #ddd;padding:3px 5px;white-space:nowrap}.mock th{font-weight:400}.mock tbody tr:nth-child(odd){background:#efefef}.c{text-align:center}.rr{text-align:right}.mock a,.lk{color:#1b5e93}.mock .n{background:#1b1b1d;color:#fff;width:17px;height:17px;font-size:11px;margin-left:2px}.mock p{margin:0 0 3px}
+.scroll{overflow-x:auto}.scroll>svg{min-width:640px}.scroll>svg.w{min-width:560px}svg{display:block;width:100%;height:auto;color:var(--ink)}svg text{font-size:14px;fill:currentColor}
+figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.flow{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}.flow>*{position:relative}.flow>*+*::before{content:"";position:absolute;left:26px;top:-17px;border:8px solid transparent;border-top-color:var(--mut)}@media(min-width:760px){.flow{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:26px;align-items:stretch}.flow>*+*::before{content:"";position:absolute;left:-19px;top:50%;border:7px solid transparent;border-top-color:transparent;border-left-color:var(--mut);transform:translateY(-50%)}}
+table.x{border-collapse:collapse;width:100%;font-size:15px}table.x th,table.x td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}table.x th{font-size:14px;color:var(--mut);font-weight:500}
+.big{font-size:clamp(30px,4vw,44px);font-weight:700;line-height:1.1;display:block}
+.lad{counter-reset:s;list-style:none;padding:0;margin:0}.lad>li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;padding:0 0 16px;margin:0;position:relative}.lad>li::before{counter-increment:s;content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;z-index:1}.lad>li:not(:last-child)::after{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--line)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}pre{overflow-x:auto;margin:0;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:600px){table.x{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:2px 0!important}.stack td:first-child{font-weight:700}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="st"><b>要件 承認済み</b><span>UCIランキング（日本人選手）の正式実装</span><span>2026-12-22</span></div>
+  <h1>日本人選手のUCIランキングを、AJOCCサイトでいつでも見られるようにする</h1>
+  <p>見た目はお試し版のまま、データの取り方を作り直します。UCIから自動で取得して保存し、ページは保存した分だけで表示します。</p>
+</header>
+
+<section class="band s">
+  <h2>追加で決まった2点</h2>
+  <div class="g2" style="margin-top:14px">
+    <div class="box keep"><h3>保存分や選手データを読めないとき</h3><p class="sm">エラー画面にせず、「ランキングデータがありません。」と注意書きを表示する。公開サイトがデータベースに接続できない場合は対象外。</p></div>
+    <div class="box"><h3>「-」にするチーム名</h3><p class="sm">未入力、「なし」「ナシ」「ﾅｼ」「無し」「特になし」「所属なし」「所属チームなし」「無所属」「未所属」「N/A」「none」と、これらを丸括弧で囲んだもの、記号や0だけの値。「フリー」「個人」はそのまま出す。</p></div>
+  </div>
+</section>
+
+
+<section class="band">
+  <h2>今回の修正: 上書きと0名の扱いを3つの決まりにする</h2>
+  <p class="lead">承認済みの内容から変わるのは、この部分だけです。承認済みで、実装しました。</p>
+  <div class="g3">
+    <div class="box ok"><span class="t b">決まり1</span><h3 style="margin-top:8px">取得できた内容で前回を置き換える</h3><p class="sm">保存済みの時点との新旧は比べない。<b>変更: 「古い時点は拒否」をやめる</b>。通信エラーや検査の不合格は、これまでどおり前回分を残す。</p></div>
+    <div class="box ok"><span class="t b">決まり2</span><h3 style="margin-top:8px">ある区分の日本人が0名なら「該当者なし」</h3><p class="sm">これまでと同じ。</p></div>
+    <div class="box keep"><span class="t a">決まり3・追加</span><h3 style="margin-top:8px">日本人が全区分0名なら、何も上書きしない</h3><p class="sm">失敗としてログに残し、前回の表を表示し続ける。一部の区分が取得に失敗した場合は、<b>取得できた区分がすべて0名</b>なら何も書き込まない。</p></div>
+  </div>
+  <div class="box" style="margin-top:16px"><h3>0名が本当に起きる例（実データ）</h3><p class="sm">ジュニアはシーズン開始で大きく減る。男子ジュニアは2025年9月23日〜11月11日の8回、日本人0名だった。この場合はエリートに日本人がいるので、そのまま「該当者なし」になる。</p>
+    <div class="scroll"><table class="x"><thead><tr><th>区分</th><th>2025最終 → 2026初回</th><th>2026最終 → 2027初回</th></tr></thead><tbody><tr><td>男子エリート</td><td>21 → 21</td><td>25 → 25</td></tr><tr><td>女子エリート</td><td>15 → 15</td><td>17 → 17</td></tr><tr><td>男子ジュニア</td><td>13 → <b>0</b></td><td>17 → 8</td></tr><tr><td>女子ジュニア</td><td>2 → 2</td><td>6 → 3</td></tr></tbody></table></div></div>
+  <div class="box keep" style="margin-top:16px"><h3>受け入れること</h3><ul class="sm"><li>一部の区分だけの誤った0名や、前シーズンの古い一覧が、次の回（3時間後）まで表示されることがある</li><li>同じ区分の個人ランキングがUCI側で2つに増えると、違う順位表を選ぶことがある（現在は各区分1つ）</li></ul></div>
+</section>
+
+
+<section class="band">
+  <h2>何が変わるか</h2>
+  <p class="lead">今のAJOCCサイトでは、UCIランキングの中の日本人選手の位置を見られません。お試し版で画面は固まりましたが、公開に耐える作りではありません（未マージ）。</p>
+  <div class="g2">
+    <figure class="box ng"><h3>お試し版: 開くたびにUCIへ取りに行く</h3>
+      <svg viewBox="0 0 480 120" role="img" aria-label="閲覧者がページを開くとUCIに問い合わせる"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="36" width="100" height="48" rx="6"/><rect x="186" y="36" width="108" height="48" rx="6"/><rect x="374" y="36" width="100" height="48" rx="6"/><path d="M108 60H182" marker-end="url(#a)"/><path d="M296 60H370" marker-start="url(#a)" marker-end="url(#a)"/></g>
+      <g text-anchor="middle"><text x="56" y="65">閲覧者</text><text x="240" y="65">ページ</text><text x="424" y="65">UCI</text><text x="145" y="48">開く</text><text x="333" y="48">取得</text></g></svg>
+      <ul class="sm"><li>UCIが止まると表が出ない</li><li>一時保存が切れた直後の人は数秒待つ</li><li>自動テストとレビューを省いている</li></ul></figure>
+    <figure class="box ok"><h3>正式版: 取得と閲覧を切り離す</h3>
+      <svg viewBox="0 0 480 120" role="img" aria-label="自動取得したデータを保存し、閲覧者は保存分だけを見る"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="36" width="100" height="48" rx="6"/><rect x="186" y="36" width="108" height="48" rx="6"/><rect x="374" y="36" width="100" height="48" rx="6"/><path d="M108 60H182" marker-end="url(#a)"/><path d="M372 60H298" marker-end="url(#a)"/></g>
+      <g text-anchor="middle"><text x="56" y="65">閲覧者</text><text x="240" y="65">保存分</text><text x="424" y="65">UCI</text><text x="145" y="48">開く</text><text x="333" y="48">自動取得</text></g></svg>
+      <ul class="sm"><li>閲覧時はUCIへ問い合わせない。保存分だけで表示する</li><li>UCIが止まっても、最後に取れた表を時点つきで出し続ける</li></ul></figure>
+  </div>
+</section>
+
+<section class="band s">
+  <h2>できあがる画面</h2>
+  <p class="lead">選手は架空です。見出し・タブ・表の体裁は、既存のランキングページに合わせます。</p>
+  <div class="g2 wide" style="align-items:start">
+    <div class="mock">
+      <div class="menu"><span>NEWS</span><span class="on">RANKINGS</span><span>RESULTS</span></div>
+      <div class="sub"><span class="new">UCI</span><span>JCX</span><span>JCF</span><span>AJOCC</span><span class="n">1</span></div>
+      <h4>UCI シクロクロスランキング（日本人選手） 男子エリート <span class="n">2</span></h4>
+      <div class="tabs"><span class="on">男子エリート</span><span class="">女子エリート</span><span class="">男子U23</span><span class="">男子ジュニア</span><span class="">女子ジュニア</span><span class="n">3</span></div><div class="scroll"><table><thead><tr><th>順位<span class="n">4</span></th><th>UCI順位<span class="n">5</span></th><th>選手名<span class="n">6</span></th><th>チーム<span class="n">7</span></th><th>生年<span class="n">8</span></th><th>ポイント</th></tr></thead><tbody><tr><td class="c">1</td><td class="c">75</td><td><a>山田 一郎</a></td><td>あおぞらレーシング</td><td class="rr">1998</td><td class="rr">234</td></tr><tr><td class="c">2</td><td class="c">117</td><td><a>佐藤 次郎</a></td><td>-</td><td class="rr">2003</td><td class="rr">140</td></tr><tr><td class="c">3</td><td class="c">128</td><td><a>鈴木 三郎</a></td><td>北山大学</td><td class="rr">2007</td><td class="rr">65</td></tr><tr><td class="c">3</td><td class="c">131</td><td><a>高橋 四郎</a></td><td>フリー</td><td class="rr">2004</td><td class="rr">65</td></tr><tr><td class="c">5</td><td class="c">170</td><td>TANAKA Goro</td><td>EXAMPLE TEAM</td><td class="rr">1994</td><td class="rr">40</td></tr></tbody></table></div>
+      <p>2026/12/22 時点（出典: <span class="lk">UCI Men Elite Individual … Ranking</span>）<span class="n">9</span></p>
+      <p>βテスト中のため、予告なくページが非公開になる可能性があります。<span class="n">10</span></p>
+    </div>
+    <ol class="notes">
+      <li><span class="n">1</span><span><b>メニューの左端に「UCI」</b>男子エリートのページへつなぐ。表示中はRANKINGSを選択中の見た目に。既存項目の並びとリンク先は変えない。サブメニューは全項目で、閉じ切ってから移動する（新しいタブで開く操作はそのまま）。スマホ幅では全項目を出し、下のRESULTSに重ねない</span></li>
+      <li><span class="n">2</span><span><b>シーズン名は付けない</b>直近約1年の成績を集計するランキングのため</span></li>
+      <li><span class="n">3</span><span><b>5つのタブをこの順で</b>指定なしで開くと男子エリート。存在しない区分は「ページが見つからない」</span></li>
+      <li><span class="n">4</span><span><b>順位は日本人の中での順位</b>UCIポイントで決める。同点は同順位で、次は人数分だけ飛ばす（見本は3・3・5）</span></li>
+      <li><span class="n">5</span><span><b>並びはUCI順位の小さい順</b>順位とUCI順位は中央寄せ、選手名とチームは左寄せ</span></li>
+      <li><span class="n">6</span><span><b>選手名からAJOCCの選手ページへ</b>AJOCCの選手1名に特定できたときだけ。名前・チーム・生年もAJOCCの選手データを使う。特定できなければリンクなしでUCIの値（見本の5位）</span></li>
+      <li><span class="n">7</span><span><b>チームなしは「-」に統一</b>未入力、「なし」「無所属」など。「フリー」「個人」はそのまま</span></li>
+      <li><span class="n">8</span><span><b>生年だけ</b>生年月日は出さない</span></li>
+      <li><span class="n">9</span><span><b>時点と出典</b>時点はUCIが公表した日付。出典はUCIのランキングページへのリンク</span></li>
+      <li><span class="n">10</span><span><b>βテストの注意書き</b>当面残す</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <h2>いつもと違う表示になる3つの場合</h2>
+  <p class="lead">注意書きは、どの場合も出し続けます。</p>
+  <div class="g3">
+    <div><div class="mock"><div class="tabs"><span class="">男子エリート</span><span class="">女子エリート</span><span class="on">男子U23</span><span class="">男子ジュニア</span><span class="">女子ジュニア</span></div><p style="margin:8px 0">※ 男子エリートからシーズン年齢19〜22歳の選手を抽出しています。</p><div class="scroll"><table><thead><tr><th>順位</th><th>UCI順位</th><th>選手名</th><th>チーム</th><th>生年</th><th>ポイント</th></tr></thead><tbody><tr><td class="c">1</td><td class="c">128</td><td><a>鈴木 三郎</a></td><td>北山大学</td><td class="rr">2007</td><td class="rr">65</td></tr></tbody></table></div><p>2026/12/22 時点（出典: <span class="lk">UCI … Ranking</span>）</p><p>βテスト中のため、予告なくページが非公開になる可能性があります。</p></div>
+      <h3 style="margin-top:12px">男子U23</h3><p class="sm">UCIにU23の個人ランキングがないため、男子エリートから19〜22歳を抽出し、表の上に注記を出す。男子エリートを正常に取れていて該当者がいなければ、「日本人が本当に0名」と同じ表示にする。</p></div>
+    <div><div class="mock"><div class="tabs"><span class="">男子エリート</span><span class="">女子エリート</span><span class="">男子U23</span><span class="">男子ジュニア</span><span class="on">女子ジュニア</span></div><p style="margin:14px 0">該当する日本人選手はいません</p><p>2026/12/22 時点（出典: <span class="lk">UCI … Ranking</span>）</p><p>βテスト中のため、予告なくページが非公開になる可能性があります。</p></div>
+      <h3 style="margin-top:12px">日本人が本当に0名</h3><p class="sm">他国の選手はいるのに日本人だけがいない場合。ほかの区分に日本人がいれば、正常な結果として更新し、時点・出典も出す。</p></div>
+    <div><div class="mock"><div class="tabs"><span class="">男子エリート</span><span class="">女子エリート</span><span class="">男子U23</span><span class="">男子ジュニア</span><span class="on">女子ジュニア</span></div><p style="margin:14px 0">ランキングデータがありません。</p><p>βテスト中のため、予告なくページが非公開になる可能性があります。</p></div>
+      <h3 style="margin-top:12px">まだ一度も取れていない</h3><p class="sm">その区分を一度も取得できていない間だけの表示。表の代わりにデータがない旨を出す。</p></div>
+  </div>
+</section>
+
+<section class="band s">
+  <h2>UCIの公表から6時間以内に、自動で反映する</h2>
+  <p class="lead">UCIはシーズン中、毎週火曜にランキングを更新します（更新日の一覧で確認）。</p>
+  <figure class="box"><div class="scroll"><svg viewBox="0 0 900 120" role="img" aria-label="火曜にUCIが公表してから6時間以内にページへ反映する">
+    <g text-anchor="middle"><text x="80" y="24">月</text><text x="330" y="24" font-weight="700">火</text><text x="620" y="24">水</text><text x="820" y="24">木</text></g>
+    <path d="M20 62H880" stroke="currentColor" stroke-width="2"/><rect x="330" y="50" width="150" height="24" fill="var(--blue)"/><circle cx="330" cy="62" r="9" fill="var(--red)"/>
+    <text x="330" y="102" text-anchor="middle">UCIが公表</text><text x="405" y="67" text-anchor="middle" style="fill:var(--bg)">6時間以内</text><text x="500" y="102" text-anchor="middle">ページに反映</text></svg></div>
+    <figcaption>人の手は要りません。急ぐときは、運用者が同じ処理を手動でも動かせます。</figcaption></figure>
+  <div class="g3" style="margin-top:16px">
+    <div class="box"><h3>残すのは最新の1回分だけ</h3><p class="sm">区分ごとに上書きする。同じ時点を取り直しても、選手が重複したり表示が変わったりしない。</p></div>
+    <div class="box"><h3>更新の途中は見せない</h3><p class="sm">閲覧者に見えるのは、更新前か更新後の揃った表のどちらか。混ざった表や空の表は出さない。</p></div>
+    <div class="box"><h3>選手データの修正はすぐ反映</h3><p class="sm">チーム名などをAJOCC側で直すと、次の取得を待たずに新しい値を表示する。</p></div>
+    <div class="box"><h3>手動でも動かせる</h3><p class="sm">定期実行と同じ取得処理を、運用者が待たずに実行できる。</p></div>
+    <div class="box"><h3>新シーズンへ自動で切り替え</h3><p class="sm">新しいシーズンのランキングが公表されたら、設定を変えずに取得先が切り替わる。</p></div>
+    <div class="box"><h3>重ねて動かさない</h3><p class="sm">前の取得がまだ終わっていなければ、新しい取得は始めない。</p></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>うまく取れないときは、前回の表を守る</h2>
+  <p class="lead">通信や検査の判定は区分ごとで、1つが失敗しても他の区分は更新します。全区分が0名のときだけ、まとめて保存をやめます。</p>
+  <div class="g2">
+    <div class="box ok"><span class="t b">更新する</span><h3 style="margin-top:8px">正常に取れた区分</h3><ul class="sm"><li>日本人選手が1名以上いる</li><li>日本人は0名だが、他国の選手はいて、ほかの区分に日本人がいる（本当に0名）</li></ul></div>
+    <div class="box keep"><span class="t a">前回の表を残す</span><h3 style="margin-top:8px">失敗とみなす区分</h3><ul class="sm"><li>UCIにつながらない、取得エラー</li><li>必要な項目が欠けている</li><li>他国を含めて選手が1人もいない</li><li>全件そろっていない</li><li>取得できた区分の日本人が、すべて0名</li></ul><p class="sm" style="margin-top:8px">最後に取れたランキングを、その時点を付けて出し続ける。</p></div>
+  </div>
+  <figure class="box" style="margin-top:16px"><h3>シーズンの合間も、前シーズンの最後の表を出し続ける</h3><div class="scroll"><svg viewBox="0 0 900 110" role="img" aria-label="前シーズンの最後の更新から新シーズンの初回公表まで、前シーズンの最後の表を出し続ける">
+    <rect x="10" y="26" width="250" height="30" fill="var(--blue)"/><rect x="260" y="26" width="400" height="30" fill="var(--ambb)" stroke="var(--amb)"/><rect x="660" y="26" width="230" height="30" fill="var(--blue)"/>
+    <g text-anchor="middle"><text x="135" y="46" style="fill:var(--bg)">前シーズン 毎週更新</text><text x="460" y="46">最後の時点の表を表示し続ける</text><text x="775" y="46" style="fill:var(--bg)">新シーズン 毎週更新</text><text x="260" y="84">最後の更新（例: 2026-02-24）</text><text x="660" y="84">新シーズンの初回公表</text></g></svg></div></figure>
+  <div class="g3" style="margin-top:16px">
+    <div class="box"><h3>失敗の記録はログだけ</h3><p class="sm">毎回、実行日時と、区分ごとの成否・時点・選手数・失敗理由を残す。運用者へのメールは送らない。</p></div>
+    <div class="box"><h3>他の機能を巻き込まない</h3><p class="sm">取得が失敗したり止まったりしても、既存の集計処理と他のページには影響させない。</p></div>
+    <div class="box"><h3>既存のデータを変えない</h3><p class="sm">選手データと既存のランキングのデータは、読むだけで書き換えない。</p></div>
+  </div>
+</section>
+
+<section class="band s">
+  <h2>UCIの選手を、AJOCCの選手と結び付ける</h2>
+  <p class="lead">人違いのリンクを避けるため、1名に絞れなければリンクを付けません。</p>
+  <div class="flow">
+    <div class="box"><h3>UCI IDで探す</h3><p class="sm">見つからない選手だけ、英字氏名と生年月日の<b>両方</b>が一致する選手を探す</p></div>
+    <div class="box"><h3>複数いたら絞る</h3><p class="sm">同じUCI IDの選手が複数いれば、生年月日が一致する選手に絞る</p></div>
+    <div class="box"><h3>統合先に置き換える</h3><p class="sm">別の選手に統合済みなら、統合先の選手として表示する</p></div>
+    <div style="display:grid;gap:10px"><div class="box ok"><span class="t b">1名に特定</span><p class="sm" style="margin-top:6px">AJOCCの氏名・チーム・生年＋選手ページへのリンク</p></div><div class="box keep"><span class="t a">0名、または複数のまま</span><p class="sm" style="margin-top:6px">UCIの氏名・チーム・生年、リンクなし</p></div></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>今回やること、やらないこと</h2>
+  <div class="g2">
+    <div class="box ok"><h3>やること</h3><ul><li>日本人ランキングのページ</li><li>RANKINGSメニューからの導線</li><li>UCIランキングの定期取得と、最新分の保存</li><li>AJOCC選手との引き当て</li><li>取得失敗の記録</li></ul></div>
+    <div class="box"><h3>やらないこと</h3><ul><li>過去の時点の保存・表示、順位の推移</li><li>日本人以外の選手、国別ランキング、ワールドカップ順位</li><li>得点の内訳（対象レース）</li><li>失敗時のメール通知</li><li>選手データの不備の修正（英字氏名・UCI IDの欠落、チーム名のメモ書き、選手コードの重複）。本番データの修正は別作業で、指示と実行直前の確認が必要</li></ul></div>
+  </div>
+  <div class="box keep" style="margin-top:16px"><h3>前提として受け入れること</h3><ul><li>UCIのデータ提供は非公開の仕組みで、予告なく変わったり止まったりしうる。その場合も表示は続けるが、提供が続くことは保証できない</li><li>選手名・チーム名・生年の正しさは、AJOCCの選手データ（AJOCCが管理する選手の登録情報）側の責任とする</li></ul></div>
+</section>
+
+</body>
+</html>
