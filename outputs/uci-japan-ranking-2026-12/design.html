@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UCI日本人ランキング 設計</title>
+<meta name="claude:search" content="AJOCCサイトのUCI日本人ランキングの設計レビュー用ページ。判断してほしい3点、全体の仕組み図、保存先3案の比較、1日の取得時刻、0名の判定図、保存する表の形、選手の引き当て手順、テスト、本番への導入5段階、残る不確かさを図で示す。設計書、技術仕様とも呼べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--soft:light-dark(#f4f2f0,#1f2228);--ink:light-dark(#1b1b1d,#eceaea);--mut:light-dark(#5e5c60,#a9a7ad);--line:light-dark(#d9d5d2,#3a3d45);--red:light-dark(#d0021b,#ff6b78);--band:light-dark(#c40019,#7d0514);--blue:light-dark(#0b57a4,#86b8f5);--blueb:light-dark(#e3eefb,#17304d);--amb:light-dark(#8a5200,#f2bd62);--ambb:light-dark(#fff0d4,#3d2c0d);--redb:light-dark(#fde6e8,#43161b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}.band>*{max-width:1120px;margin-inline:auto}.band.s{background:var(--soft)}
+header.band{background:var(--band);color:#fff}header p{max-width:44em;margin:10px auto 0}header .st{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-bottom:12px}header .st b{background:#fff;color:#a30015;border-radius:4px;padding:1px 10px}
+h1,h2,h3,p,li{word-break:auto-phrase}h1{font-size:clamp(28px,4.4vw,44px);line-height:1.2;margin:0 auto;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(21px,2.6vw,28px);line-height:1.35;margin:0 auto 8px;text-wrap:balance}h3{font-size:17px;margin:0 0 6px;line-height:1.45}
+p{margin:0 0 10px}.lead{color:var(--mut);margin-bottom:20px}.sm{font-size:14px}.mut{color:var(--mut)}ul,ol{margin:0;padding-left:1.25em}li{margin:4px 0}
+.g2,.g3,.g4{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.g2:not(.wide){grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:900px){.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.box{border:1px solid var(--line);border-radius:8px;padding:16px 18px;background:var(--bg)}.box>:last-child{margin-bottom:0}
+.box.ok{background:var(--blueb);border-color:transparent}.box.keep{background:var(--ambb);border-color:transparent}.box.ng{background:var(--redb);border-color:transparent}
+.t{display:inline-block;font-size:13px;font-weight:700;border-radius:4px;padding:1px 9px;margin-right:6px;white-space:nowrap}.t.b{background:var(--blue);color:var(--bg)}.t.a{background:var(--amb);color:var(--bg)}.t.r{background:var(--red);color:var(--bg)}.t.l{border:1px solid var(--line);color:var(--mut)}
+.n{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;line-height:1;flex:none;vertical-align:middle}
+.notes{list-style:none;padding:0;display:grid;gap:10px}.notes li{display:grid;grid-template-columns:30px minmax(0,1fr);margin:0;font-size:15px;line-height:1.6}.notes b{display:block}
+.mock{background:#fff;color:#222;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13px;line-height:1.5;color-scheme:light}.mock h4{font-size:16px;margin:8px 0}
+.menu,.tabs{display:flex;flex-wrap:wrap;gap:4px}.menu{justify-content:center;gap:16px;border-bottom:1px solid #ddd;padding-bottom:8px;margin-bottom:4px;font-weight:700;font-size:12px}.menu .on{color:#d0021b}.sub{display:flex;gap:6px;justify-content:center;margin:6px 0 10px;flex-wrap:wrap}.sub span:not(.n){border:1px solid #bbb;padding:2px 12px}.sub .new{background:#d0021b;color:#fff;border-color:#d0021b}
+.tabs span:not(.n){background:#ddd;color:#444;padding:4px 8px;border-radius:3px 3px 0 0}.tabs span.on:not(.n){background:#e8301f;color:#fff}.tabs .n{align-self:center}.tabs{border-bottom:2px solid #ccc}
+.mock table{border-collapse:collapse;margin:0 0 10px;font-size:12.5px}.mock th,.mock td{border:1px solid #ddd;padding:3px 5px;white-space:nowrap}.mock th{font-weight:400}.mock tbody tr:nth-child(odd){background:#efefef}.c{text-align:center}.rr{text-align:right}.mock a,.lk{color:#1b5e93}.mock .n{background:#1b1b1d;color:#fff;width:17px;height:17px;font-size:11px;margin-left:2px}.mock p{margin:0 0 3px}
+.scroll{overflow-x:auto}.scroll>svg{min-width:640px}.scroll>svg.w{min-width:560px}svg{display:block;width:100%;height:auto;color:var(--ink)}svg text{font-size:14px;fill:currentColor}
+figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.flow{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}.flow>*{position:relative}.flow>*+*::before{content:"";position:absolute;left:26px;top:-17px;border:8px solid transparent;border-top-color:var(--mut)}@media(min-width:760px){.flow{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:26px;align-items:stretch}.flow>*+*::before{content:"";position:absolute;left:-19px;top:50%;border:7px solid transparent;border-top-color:transparent;border-left-color:var(--mut);transform:translateY(-50%)}}
+table.x{border-collapse:collapse;width:100%;font-size:15px}table.x th,table.x td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}table.x th{font-size:14px;color:var(--mut);font-weight:500}
+.big{font-size:clamp(30px,4vw,44px);font-weight:700;line-height:1.1;display:block}
+.lad{counter-reset:s;list-style:none;padding:0;margin:0}.lad>li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;padding:0 0 16px;margin:0;position:relative}.lad>li::before{counter-increment:s;content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;z-index:1}.lad>li:not(:last-child)::after{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--line)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}pre{overflow-x:auto;margin:0;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:600px){table.x{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0!important;padding:2px 0!important}.stack td:first-child{font-weight:700}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="st"><b>設計 承認済み</b><span>UCIランキング（日本人選手）の正式実装</span><span>2026-12-22</span></div>
+  <h1>管理システムが3時間ごとに取得し、公開サイトは保存分だけを表示する</h1>
+  <p>本番DBに小さな表を1つ足し、今あるDBの複製で公開サイトへ届けます。既存の表は書き換えません。既存ページで変わるのは、共通メニューに「UCI」が増えることだけです。</p>
+</header>
+
+<section class="band s">
+  <h2>追加で決まった2点</h2>
+  <div class="g2" style="margin-top:14px">
+    <div class="box keep"><h3>保存分や選手データを読めないとき</h3><p class="sm">エラー画面にせず、「ランキングデータがありません。」と注意書きを表示する。公開サイトがデータベースに接続できない場合は対象外。読み取り失敗時にSQL全文（UCI IDと生年月日の一覧）がサーバー内のエラーログに残ることは許容する。</p></div>
+    <div class="box"><h3>「-」にするチーム名</h3><p class="sm">未入力、「なし」「ナシ」「ﾅｼ」「無し」「特になし」「所属なし」「所属チームなし」「無所属」「未所属」「N/A」「none」と、これらを丸括弧で囲んだもの、記号や0だけの値。「フリー」「個人」はそのまま出す。</p></div>
+  </div>
+</section>
+
+
+<section class="band">
+  <h2>今回の修正: 上書きと0名の扱いを3つの決まりにする</h2>
+  <p class="lead">承認済みの内容から変わるのは、この部分だけです。承認済みで、実装しました。</p>
+  <div class="g3">
+    <div class="box ok"><span class="t b">決まり1</span><h3 style="margin-top:8px">取得できた内容で前回を置き換える</h3><p class="sm">保存済みの時点との新旧は比べない。<b>変更: 「古い時点は拒否」をやめる</b>。通信エラーや検査の不合格は、これまでどおり前回分を残す。</p></div>
+    <div class="box ok"><span class="t b">決まり2</span><h3 style="margin-top:8px">ある区分の日本人が0名なら「該当者なし」</h3><p class="sm">これまでと同じ。</p></div>
+    <div class="box keep"><span class="t a">決まり3・追加</span><h3 style="margin-top:8px">日本人が全区分0名なら、何も上書きしない</h3><p class="sm">失敗としてログに残し、前回の表を表示し続ける。一部の区分が取得に失敗した場合は、<b>取得できた区分がすべて0名</b>なら何も書き込まない。</p></div>
+  </div>
+  <div class="box" style="margin-top:16px"><h3>0名が本当に起きる例（実データ）</h3><p class="sm">ジュニアはシーズン開始で大きく減る。男子ジュニアは2025年9月23日〜11月11日の8回、日本人0名だった。この場合はエリートに日本人がいるので、そのまま「該当者なし」になる。</p>
+    <div class="scroll"><table class="x"><thead><tr><th>区分</th><th>2025最終 → 2026初回</th><th>2026最終 → 2027初回</th></tr></thead><tbody><tr><td>男子エリート</td><td>21 → 21</td><td>25 → 25</td></tr><tr><td>女子エリート</td><td>15 → 15</td><td>17 → 17</td></tr><tr><td>男子ジュニア</td><td>13 → <b>0</b></td><td>17 → 8</td></tr><tr><td>女子ジュニア</td><td>2 → 2</td><td>6 → 3</td></tr></tbody></table></div></div>
+  <div class="box keep" style="margin-top:16px"><h3>受け入れること</h3><ul class="sm"><li>一部の区分だけの誤った0名や、前シーズンの古い一覧が、次の回（3時間後）まで表示されることがある</li><li>同じ区分の個人ランキングがUCI側で2つに増えると、違う順位表を選ぶことがある（現在は各区分1つ）</li></ul></div>
+</section>
+
+
+<section class="band">
+  <h2>決まったことと、残る判断</h2>
+  <div class="g3" style="margin-top:14px">
+    <div class="box"><span class="t b">承認済み</span><h3 style="margin-top:8px">本番DBに表を1つ追加する</h3><p class="sm">最大4行の小さな表。追加の実行は、導入時にあらためて指示と確認をもらう。</p></div>
+    <div class="box"><span class="t b">承認済み</span><h3 style="margin-top:8px">曜日を絞らず3時間ごとに取得する</h3><p class="sm">UCIへの問い合わせは1日48件。減らしたくなったら、cronの設定だけで変えられる。</p></div>
+    <div class="box keep"><span class="t a">公開までに判断</span><h3 style="margin-top:8px">UCIのデータを自動取得して載せてよいか</h3><p class="sm">UCIの利用条件を確認していない。実装は先に進められる。</p></div>
+  </div>
+</section>
+
+<section class="band s">
+  <h2>全体の仕組み</h2>
+  <p class="lead">青が今回つくる部分です。</p>
+  <figure class="box"><div class="scroll"><svg viewBox="0 0 960 400" role="img" aria-label="管理システムのバッチがUCIから取得して保存し、複製で公開サイトのDBに届き、ページが表示する"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="190" y="20" width="370" height="360" rx="10" fill="var(--soft)"/><text x="206" y="44" font-weight="700">管理システムのサーバー</text>
+<rect x="630" y="20" width="320" height="360" rx="10" fill="var(--soft)"/><text x="646" y="44" font-weight="700">公開サイトのサーバー</text>
+<rect x="10" y="150" width="120" height="64" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="70.0" y="177.5" text-anchor="middle" font-weight="700">UCI</text><text x="70.0" y="196.5" text-anchor="middle">DataRide</text>
+<rect x="230" y="60" width="130" height="48" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="295.0" y="79.5" text-anchor="middle" font-weight="700">cron</text><text x="295.0" y="98.5" text-anchor="middle">3時間ごと</text><rect x="390" y="60" width="140" height="48" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="460.0" y="79.5" text-anchor="middle" font-weight="700">運用者</text><text x="460.0" y="98.5" text-anchor="middle">手動でも同じ処理</text>
+<rect x="230" y="150" width="300" height="64" rx="6" fill="var(--blueb)" stroke="var(--blue)" stroke-width="1.5"/><text x="380.0" y="177.5" text-anchor="middle" font-weight="700">取得バッチ</text><text x="380.0" y="196.5" text-anchor="middle">取得 → 検証 → 保存</text>
+<rect x="230" y="290" width="140" height="64" rx="6" fill="var(--blueb)" stroke="var(--blue)" stroke-width="1.5"/><text x="300.0" y="317.5" text-anchor="middle" font-weight="700">uci_rankings</text><text x="300.0" y="336.5" text-anchor="middle">新しい表・4行</text><rect x="390" y="290" width="140" height="64" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="460.0" y="317.5" text-anchor="middle" font-weight="700">racers など</text><text x="460.0" y="336.5" text-anchor="middle">既存の表</text>
+<rect x="650" y="290" width="130" height="64" rx="6" fill="var(--blueb)" stroke="var(--blue)" stroke-width="1.5"/><text x="715.0" y="317.5" text-anchor="middle" font-weight="700">uci_rankings</text><text x="715.0" y="336.5" text-anchor="middle">複製</text><rect x="800" y="290" width="130" height="64" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="865.0" y="317.5" text-anchor="middle" font-weight="700">racers など</text><text x="865.0" y="336.5" text-anchor="middle">複製</text>
+<rect x="690" y="150" width="200" height="64" rx="6" fill="var(--blueb)" stroke="var(--blue)" stroke-width="1.5"/><text x="790.0" y="177.5" text-anchor="middle" font-weight="700">ランキングページ</text><text x="790.0" y="196.5" text-anchor="middle">引き当てと順位の計算</text><rect x="720" y="60" width="140" height="44" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="790.0" y="87.0" text-anchor="middle" font-weight="700">閲覧者</text>
+<path d="M228 174H134" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="181" y="164" text-anchor="middle">問い合わせ</text><path d="M132 194H226" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="181" y="212" text-anchor="middle">応答</text>
+<path d="M295 108V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><path d="M460 108V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><path d="M300 214V286" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="316" y="256" text-anchor="start">保存</text>
+<path d="M532 322H646" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="589" y="312" text-anchor="middle">既存の複製</text>
+<path d="M715 290V218" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="705" y="256" text-anchor="end">読む</text><path d="M865 290V218" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="875" y="256" text-anchor="start">読む</text><path d="M790 104V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="802" y="130" text-anchor="start">開く</text>
+</svg></div><figcaption>複製の向きは両サーバーの設定ファイルで確認済み。稼働状態は権限がなく直接見られないため、導入時に実際に届くことを確かめます。</figcaption></figure>
+  <div class="g3" style="margin-top:16px">
+    <div class="box"><h3>書き込むのはバッチだけ</h3><p class="sm">書き込み先も新しい表だけ。選手データや既存のランキングは読むだけ。既存の集計バッチとその定期実行の設定には触れない。</p></div>
+    <div class="box"><h3>公開サイトはUCIと通信しない</h3><p class="sm">通信のコード自体を持たない。UCIが遅くても止まっても、ページの速さは変わらない。</p></div>
+    <div class="box"><h3>画面の決まりは公開サイト側だけ</h3><p class="sm">順位の付け方、「-」の表記、男子U23の抽出は公開サイトで行う。管理システムは取れた一覧をそのまま持つ。</p></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>保存先は3案から選んだ</h2>
+  <div class="g3" style="margin-top:14px">
+    <div class="box ok"><span class="t b">採用</span><h3 style="margin-top:8px">管理システムで取得し、DBに保存</h3><ul class="sm"><li>正本を管理システムに置く今の構成に合う</li><li>バッチ・ログ・自動テストの前例がある</li><li>本番DBへの表の追加と、2つのリポジトリの変更が必要</li></ul></div>
+    <div class="box"><span class="t l">次点</span><h3 style="margin-top:8px">公開サイトで取得し、ファイルに保存</h3><ul class="sm"><li>最も小さく、表の追加も不要</li><li>公開サイトには定期実行・ログ・テストの前例がない</li><li>デプロイやサーバーの入れ替えで消えうる</li></ul></div>
+    <div class="box ng"><span class="t r">不採用</span><h3 style="margin-top:8px">公開サイトのDBに直接保存</h3><ul class="sm"><li>変更は1リポジトリで済む</li><li>複製先に直接書くことになり、両方のDBがずれる</li></ul></div>
+  </div>
+</section>
+
+<section class="band s">
+  <h2>いつ取りに行くか</h2>
+  <p class="lead">毎日1:45から3時間ごと（日本時間）。1回失敗しても、次の回で6時間以内に収まります。</p>
+  <figure class="box"><div class="scroll"><svg viewBox="0 0 940 190" role="img" aria-label="1日8回の取得時刻。UCIの計算は10時、夏は9時。10時45分の回で取得する"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="M40 90H904" stroke="currentColor" stroke-width="2"/><rect x="400" y="78" width="216" height="24" fill="var(--blueb)" stroke="var(--blue)"/><circle cx="103.0" cy="90" r="7" fill="var(--blue)"/><text x="103.0" y="124" text-anchor="middle">1:45</text><circle cx="211.0" cy="90" r="7" fill="var(--blue)"/><text x="211.0" y="124" text-anchor="middle">4:45</text><circle cx="319.0" cy="90" r="7" fill="var(--blue)"/><text x="319.0" y="124" text-anchor="middle">7:45</text><circle cx="427.0" cy="90" r="7" fill="var(--blue)"/><text x="427.0" y="124" text-anchor="middle">10:45</text><circle cx="535.0" cy="90" r="7" fill="var(--blue)"/><text x="535.0" y="124" text-anchor="middle">13:45</text><circle cx="643.0" cy="90" r="7" fill="var(--blue)"/><text x="643.0" y="124" text-anchor="middle">16:45</text><circle cx="751.0" cy="90" r="7" fill="var(--blue)"/><text x="751.0" y="124" text-anchor="middle">19:45</text><circle cx="859.0" cy="90" r="7" fill="var(--blue)"/><text x="859.0" y="124" text-anchor="middle">22:45</text><path d="M400 90V44" stroke="var(--red)" stroke-width="2"/><circle cx="400" cy="90" r="6" fill="var(--red)"/><text x="400" y="34" text-anchor="middle" font-weight="700">火曜10:00 UCIが計算（夏は9:00）</text><text x="616" y="66" text-anchor="middle">6時間の目安</text><text x="427.0" y="156" text-anchor="middle">最初の回</text><text x="535.0" y="156" text-anchor="middle">失敗しても次の回</text></svg></div><figcaption>UCIが計算してから公開するまでの時間差は分かっていません。水曜以降に遅れる週があっても、毎日取りに行けば追いつけます。</figcaption></figure>
+  <p class="sm mut" style="margin-top:12px">見送った案: 火曜の昼以降だけ取得して古ければ再試行する、前回から7日たつまで問い合わせない。どちらも問い合わせは減りますが、曜日や前回の時点による分岐が増え、臨時の更新にも追従できません。</p>
+</section>
+
+<section class="band">
+  <h2>1回の取得で起きること</h2>
+  <p class="lead">問い合わせは通常6件です（一覧2件＋4区分×1件）。同じ実行の間、一覧は使い回します。前シーズンの一覧は、切り替えるときだけ取ります。</p>
+  <div class="flow">
+    <div class="box"><h3>二重実行を防ぐ</h3><p class="sm">DBのロックを取る。前の実行が動作中なら何もせず終わる。異常終了してもロックは自動で外れる</p></div>
+    <div class="box"><h3>一覧を取る</h3><p class="sm">シーズン一覧とランキング一覧。対象は個人ランキングだけで、ワールドカップ順位は除く</p></div>
+    <div class="box ok"><h3>区分ごとに取得・検証</h3><p class="sm">男子エリート → 女子エリート → 男子ジュニア → 女子ジュニア。1つ失敗しても次へ進む</p></div>
+    <div class="box ok"><h3>4区分そろってから保存</h3><p class="sm">日本人が1名以上の区分があれば、取得できた区分をすべて置き換える（0名の区分も）。すべて0名なら何も書き込まない</p></div>
+    <div class="box"><h3>ログに残す</h3><p class="sm">区分ごとに1行。選手名と生年月日は書かない</p></div>
+  </div>
+  <h3 style="margin-top:32px">件数による判定（区分ごとの取得）</h3>
+  <p class="sm mut">UCIは指定が間違っていても「正常・0件」と返すため、日本人が0名のときだけ、他国の選手がいるかを確かめます。</p>
+  <figure class="box"><div class="scroll"><svg viewBox="0 0 960 330" role="img" aria-label="日本人の件数と他国を含む件数で、保存するか前シーズンを調べるか失敗にするかを決める"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="10" y="120" width="170" height="60" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="95.0" y="145.5" text-anchor="middle" font-weight="700">日本人選手を取得</text><text x="95.0" y="164.5" text-anchor="middle">新しいシーズン</text>
+<rect x="270" y="20" width="190" height="60" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="365.0" y="55.0" text-anchor="middle" font-weight="700">1名以上</text><rect x="270" y="190" width="190" height="60" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="365.0" y="215.5" text-anchor="middle" font-weight="700">0名</text><text x="365.0" y="234.5" text-anchor="middle">他国も含め1名だけ取得</text>
+<rect x="740" y="20" width="210" height="60" rx="6" fill="var(--blueb)" stroke="var(--blue)" stroke-width="1.5"/><text x="845.0" y="55.0" text-anchor="middle" font-weight="700">日本人あり</text>
+<rect x="740" y="110" width="210" height="60" rx="6" fill="var(--blueb)" stroke="var(--blue)" stroke-width="1.5"/><text x="845.0" y="135.5" text-anchor="middle" font-weight="700">0名の候補</text><text x="845.0" y="154.5" text-anchor="middle">時点は他国分の応答から</text>
+<rect x="500" y="240" width="190" height="66" rx="6" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><text x="595.0" y="268.5" text-anchor="middle" font-weight="700">1つ前のシーズンで</text><text x="595.0" y="287.5" text-anchor="middle">同じことを調べる</text>
+<rect x="740" y="243" width="210" height="60" rx="6" fill="var(--ambb)" stroke="var(--amb)" stroke-width="1.5"/><text x="845.0" y="268.5" text-anchor="middle" font-weight="700">失敗</text><text x="845.0" y="287.5" text-anchor="middle">前回の表を残す</text>
+<path d="M180 140C225 140 225 50 266 50" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><path d="M180 160C225 160 225 220 266 220" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/>
+<path d="M460 50H736" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="598" y="40" text-anchor="middle">検証に合格</text><path d="M460 206C560 206 600 140 736 140" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="560" y="146" text-anchor="middle">他国の選手がいる</text>
+<path d="M460 232C480 232 480 262 496 266" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="470" y="292" text-anchor="end">他国も0名</text>
+<path d="M690 273H736" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><text x="713" y="234" text-anchor="middle">そこも0名</text></svg></div><figcaption>前シーズンへ切り替えるのは、他国も0名のときと、対象のランキングが一覧にないときだけ。調べるのは新しい順に2シーズンまで。通信エラーでは切り替えず、その区分を失敗にします。</figcaption></figure>
+  <div class="g2" style="margin-top:16px">
+    <div class="box"><h3>保存前の検査。1つでも外れたら保存しない</h3><ul class="sm"><li>応答が正常（HTTP 200）で、JSONとして読める</li><li>UCIが示す件数と、受け取った件数が同じ</li><li>全員が日本の選手で、UCI IDが重複していない</li><li>UCI ID・氏名・生年月日・計算日時が空でない</li><li>UCI順位と年齢が正の整数、ポイントが数値</li><li>全員の計算日が同じ</li></ul><p class="sm mut" style="margin-top:8px">チーム名は空でもよい。</p></div>
+    <div class="box"><h3>つながらないとき</h3><ul class="sm"><li>待つのは接続5秒、全体20秒まで</li><li>通信エラーとサーバーエラー（5xx）は、5秒おきに2回まで再試行</li><li>だめならその区分を失敗とする。一覧が取れないときも、区分ごとに試してから失敗とする</li><li>DBへの保存に失敗したときも、記録して次の区分へ進む</li></ul></div>
+  </div>
+  <div class="g2" style="margin-top:16px">
+    <div class="box"><h3>ログの例</h3><pre>[ME] updated computed_at=2026-12-22 10:00:10 riders=28
+[WJ] failed reason="total=6 but data=5"
+     kept=2026-12-15 10:00:09
+[ME] failed reason="all fetched categories
+     have zero Japanese riders"
+     kept=2026-12-15 10:00:09</pre><p class="sm" style="margin-top:8px"><code>app/tmp/logs/uci_ranking.log</code>。成功はinfo、失敗はwarning。cronの出力は捨て、メールが飛ばないようにする。</p></div>
+    <div class="box"><h3>終わり方と、手動での実行</h3><ul class="sm"><li>全区分が成功: 終了コード 0</li><li>1区分でも失敗（全区分0名を含む）: 1</li><li>別の実行が動作中: 何もせず 0（ログに記録）</li></ul><p class="sm" style="margin-top:8px">コマンドはcronも手動も <code>Console/cake uci_ranking update</code>。保存済みと同じ時点なら、行を増やさず内容を上書きする。何度実行しても結果は同じで、失敗した区分は次の回で取り直す。</p></div>
+  </div>
+</section>
+
+<section class="band s">
+  <h2>保存する形: 1区分を1行で丸ごと置き換える</h2>
+  <p class="lead">1文で入れ替わるので、途中の状態や選手の重複が起きません。</p>
+  <div class="box"><div class="scroll"><svg class="w" viewBox="0 0 900 215" role="img" aria-label="uci_rankings は区分ごとに1行。選手の一覧はJSONで持つ"><g fill="none" stroke="currentColor"><rect x="10" y="30" width="880" height="170"/><path d="M10 64H890M10 98H890M10 132H890M10 166H890M110 30V200M330 30V200M510 30V200M730 30V200"/></g>
+  <g font-weight="700"><text x="20" y="53">区分</text><text x="120" y="53">ランキング名（出典用）</text><text x="340" y="53">UCIの計算日時</text><text x="520" y="53">日本人選手の一覧</text><text x="740" y="53">取得した日時</text></g>
+  <text x="20" y="87">ME</text><text x="20" y="121">WE</text><text x="20" y="155">MJ</text><text x="20" y="189">WJ</text>
+  <text x="120" y="87">UCI Men Elite …</text><text x="340" y="87">12-22 10:00:10</text><text x="520" y="87">28名分のJSON</text><text x="740" y="87">12-22 10:45</text>
+  <text x="520" y="189">[ ]（正常な0名）</text><text x="10" y="20">表 uci_rankings（最大4行。男子U23は保存しない）</text></svg></div></div>
+  <div class="g2" style="margin-top:16px">
+    <div class="box"><h3>列</h3><table class="x"><tbody>
+      <tr><td><code>category_code</code></td><td>varchar(8)、主キー</td></tr><tr><td><code>ranking_name</code></td><td>varchar(255)</td></tr><tr><td><code>computed_at</code></td><td>datetime、日本時間</td></tr><tr><td><code>riders_json</code></td><td>mediumtext</td></tr><tr><td><code>fetched_at</code></td><td>datetime</td></tr></tbody></table><p class="sm mut" style="margin-top:8px">すべてNOT NULL。InnoDB、utf8。</p></div>
+    <div class="box"><h3>選手1名分（架空の例）</h3><pre>{
+  "uci_id": "10000000001",
+  "uci_rank": 75,        整数
+  "points": 234,         数値
+  "name": "YAMADA Ichiro",
+  "team": null,          空のことがある
+  "birth_date": "1998-04-01",
+  "age": 29              シーズン年齢
+}</pre><p class="sm" style="margin-top:8px">UCI順位の順に並べる。日本語などは <code>\u</code> 形式で保存する。生年月日は引き当てのためだけに持つ。</p></div>
+  </div>
+  <div class="box keep" style="margin-top:16px"><h3>表を作るときの注意</h3><p class="sm">先に <code>USE cyclox2</code> を実行してから <code>CREATE TABLE</code> する。複製されるかどうかが「そのとき選んでいるデータベース」で決まり、別のDBを選んだままだと公開サイトに表が届かない。</p></div>
+</section>
+
+<section class="band">
+  <h2>選手の引き当て: 統合済みの選手も正しくたどる</h2>
+  <div class="g2 wide" style="margin-top:14px;align-items:start">
+    <ol class="lad">
+      <li><div><h3>候補を集める</h3><p class="sm">削除されていない選手と、削除済みでも統合先がある選手</p></div></li>
+      <li><div><h3>UCI IDが一致する選手を探す</h3><p class="sm"><code>uci_id</code> <code>uci_code</code> <code>uci_number</code> の3つの欄を、空白を除いて比べる</p></div></li>
+      <li><div><h3>複数いれば、生年月日が一致する選手に絞る</h3><p class="sm">一致する選手がいなければ絞らない</p></div></li>
+      <li><div><h3>UCI IDで1人もいなければ、英字氏名と生年月日で探す</h3><p class="sm">大文字に揃えて、両方の一致を求める</p></div></li>
+      <li><div><h3>統合先を最後までたどる</h3><p class="sm">10段まで。循環や行き止まり、たどった先が削除済みなら、その候補を捨てる</p></div></li>
+      <li><div><h3>同じ1名に決まればリンクを付ける</h3><p class="sm">0名か2名以上ならリンクなし</p></div></li>
+    </ol>
+    <div style="display:grid;gap:16px">
+      <figure class="box ng"><h3>お試し版の誤りを直す</h3><span class="big">991名中977名</span><p class="sm">統合済みの選手のうち「削除済み」として登録されている人数。</p><div style="height:16px;background:var(--line);margin:8px 0 12px"><div style="height:100%;width:98.6%;background:var(--red)"></div></div><p class="sm">お試し版は削除済みを候補から外していたため、統合前の選手にしかUCI IDがないとリンクが付かない作りだった。</p></figure>
+      <figure class="box"><svg viewBox="0 0 440 90" role="img" aria-label="統合前の選手から統合先をたどり、最後の選手にリンクする"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="4" y="16" width="130" height="56" rx="6" fill="var(--soft)" stroke="currentColor" stroke-width="1.5"/><text x="69.0" y="39.5" text-anchor="middle" font-weight="700">統合前の選手</text><text x="69.0" y="58.5" text-anchor="middle">削除済み</text><rect x="174" y="16" width="104" height="56" rx="6" fill="var(--soft)" stroke="currentColor" stroke-width="1.5"/><text x="226.0" y="49.0" text-anchor="middle" font-weight="700">統合先</text><rect x="318" y="16" width="118" height="56" rx="6" fill="var(--blueb)" stroke="var(--blue)" stroke-width="1.5"/><text x="377.0" y="39.5" text-anchor="middle" font-weight="700">最後の統合先</text><text x="377.0" y="58.5" text-anchor="middle">ここへリンク</text><path d="M134 44H170" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/><path d="M278 44H314" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#m)"/></svg><figcaption>統合先がさらに統合されている例もあるため、最後までたどります。</figcaption></figure>
+    </div>
+  </div>
+  <div class="g2" style="margin-top:20px"><div class="box"><h3>順位の計算</h3><p class="sm">男子U23は19〜22歳を抽出した後の並びで計算する。直前とポイントが同じなら同順位、違えば「上にいる人数＋1」。</p></div><div class="box"><h3>選手データは表示のたびに読む</h3><p class="sm">AJOCC側でチーム名を直せば、すぐページに出る。組み立てた結果には生年だけを入れ、生年月日は入れない。</p></div></div>
+</section>
+
+<section class="band s">
+  <h2>保存の状態で、画面が決まる</h2>
+  <p class="lead">見た目はお試し版の最終形をそのまま使います。UCIから来た値は信頼せず、画面に出すときにすべてエスケープします。</p>
+  <div class="g3">
+    <div class="box ok"><h3>1名以上の一覧がある</h3><p class="sm">表＋時点・出典＋注意書き。取得に失敗した後も、前回分でこの表示を続ける。</p></div>
+    <div class="box"><h3>一覧が空（正常な0名）</h3><p class="sm">「該当する日本人選手はいません」＋時点・出典＋注意書き。</p></div>
+    <div class="box keep"><h3>行がない、または壊れて読めない</h3><p class="sm">「ランキングデータがありません。」＋注意書き。</p></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>作るもの、変えるもの</h2>
+  <div class="g2" style="margin-top:14px">
+    <div class="box"><h3>管理システム（cyclox2web）</h3><p class="sm mut">PHP 5.6.40、CakePHP 2。PHP 7以降の書き方は使えない</p><ul class="sm"><li><span class="t b">新規</span><code>UciDatarideClient</code> UCIとの通信と検証</li><li><span class="t b">新規</span><code>UciRanking</code> 保存、ロック</li><li><span class="t b">新規</span><code>UciRankingShell</code> 4区分の進行、保存の判定、ログ</li><li><span class="t b">新規</span>表の作成SQL、自動テスト</li><li><span class="t a">変更</span><code>bootstrap.php</code> 専用ログの設定を追加</li></ul></div>
+    <div class="box"><h3>公開サイト（cyclox2res-sys）</h3><p class="sm mut">PHP 7.1.12、CodeIgniter 3.1</p><ul class="sm"><li><span class="t l">流用</span><code>Uci_ranking</code> ページの受け口と404</li><li><span class="t l">流用</span><code>view.php</code> 0名の表示を追加</li><li><span class="t b">作り直し</span><code>Uciranking_model</code> 保存分と選手の読み取り</li><li><span class="t b">新規</span><code>Uci_ranking_builder</code> 引き当て・順位・U23・「-」。単体で試せるように独立させる</li><li><span class="t b">新規</span>PHPだけで動くテスト（公開ディレクトリの外）</li><li><span class="t a">変更</span><code>header.php</code> メニュー、<code>routes.php</code> URL</li></ul></div>
+  </div>
+  <p class="sm" style="margin-top:14px">新しいライブラリは使いません。DBは既存のMySQL 5.7です。このほか、親リポジトリのサブモジュール参照を更新し、導入・確認・手動実行・切り戻しの手順書を作ります。</p>
+</section>
+
+<section class="band s">
+  <h2>何を試して確かめるか</h2>
+  <p class="lead">自動テストは外部へ通信せず、架空の選手データを使います。実在の選手の情報はリポジトリに入れません。</p>
+  <div class="g2">
+    <div class="box"><h3>管理システムの自動テスト</h3><ul class="sm"><li>正常な応答と、正常な0名</li><li>検査項目を1つずつ破った応答を、すべて拒む</li><li>新シーズンが0件なら前シーズンを使い、通信エラーでは切り替えない</li><li>新規・更新・同じ時点の再保存で行が増えない。古い時点でも置き換える</li><li>1区分だけ失敗しても他は更新され、その区分は前回のまま</li><li>ログの内容、終了コード、二重実行</li><li>取得できた区分がすべて0名なら何も書き込まない。ジュニアだけ0名なら0名で保存する</li></ul></div>
+    <div class="box"><h3>公開サイトの自動テスト</h3><ul class="sm"><li>同点の順位と、その次の順位</li><li>U23の境目（18・19・22・23歳）と、抽出後の順位</li><li>引き当て: UCI ID、複数一致、氏名と生年月日、該当なし</li><li>統合: 削除済みから統合先、連鎖、循環、統合先が削除済み</li><li>「-」に変える値と変えない値、生年月日が結果にないこと</li></ul></div>
+    <div class="box"><h3>つないで試す（ローカルの使い捨て環境）</h3><ul class="sm"><li>実際のUCIから取得し、5区分をお試し版の仕様と見比べる</li><li>UCIにつながらない状態で動かし、前回の表が残ること</li><li>更新を繰り返しながら読み続け、空や混在が出ないこと</li><li>既存の表の件数と最終更新が変わらないこと</li><li>PHP 5.6と7.1相当での構文。7.1を用意できなければ、記録して本番反映時に確認する</li></ul></div>
+    <div class="box"><h3>画面で試す（ローカルのみ）</h3><ul class="sm"><li>メニューからの移動、タブ、選手リンク、404</li><li>0名と未取得の表示</li><li>PC幅とスマホ幅の体裁</li><li>既存のランキングページとメニューが変わらないこと</li></ul></div>
+  </div>
+  <p class="sm mut" style="margin-top:12px">ローカルの環境は両方ともPHP 7.3です。テストには専用のDB領域を使い、共有のテストDBとぶつからないようにします。</p>
+</section>
+
+<section class="band">
+  <h2>本番への導入は5段階。一般公開は4番目</h2>
+  <p class="lead">「要確認」の作業は、それぞれ人間の指示と直前の確認をもらってから、1つずつ行います。</p>
+  <ol class="lad">
+    <li><div><h3>管理システムのDBに表を作る <span class="t r">要確認 本番DB</span></h3><p class="sm">公開サイト側のDBにも表が現れることを確認</p></div></li>
+    <li><div><h3>管理システムを反映し、手動で1回取得する <span class="t r">要確認 本番DB</span></h3><p class="sm">cronで使う実行ユーザーで動かし、4行の保存とログを確認</p></div></li>
+    <li><div><h3>公開サイト側のDBに4行が届いたことを確認する</h3></div></li>
+    <li><div><h3>公開サイトを反映する <span class="t a">ここで一般公開</span></h3><p class="sm">5区分の表示を確認</p></div></li>
+    <li><div><h3>cronに登録する <span class="t r">要確認</span></h3><p class="sm">次の回のログを確認。登録先と実行ユーザーは、既存の登録を見て人間が決める。候補はログを書けるapache</p></div></li>
+  </ol>
+  <div class="g2"><div class="box"><h3>元に戻すとき</h3><p class="sm">公開サイトを前の版に戻せば、メニューとページが消える。cronの行を消せば取得が止まる。表は残しても影響しない。</p></div><div class="box"><h3>お試し版のPR 30</h3><p class="sm">マージせず、正式版のPRを出すときに閉じる。</p></div></div>
+</section>
+
+<section class="band s">
+  <h2>残る不確かさと注意</h2>
+  <table class="x stack"><thead><tr><th>分かっていないこと</th><th>外れたときどうなるか</th></tr></thead><tbody>
+    <tr><td>UCIの利用条件（自動取得と転載の可否）</td><td>公開できない可能性がある。公開前に人間が判断する</td></tr>
+    <tr><td>新シーズンに切り替わるときのUCIの応答</td><td>「0件」の見込みで設計した。違っていても、全区分0名なら保存しない</td></tr>
+    <tr><td>一部の区分だけの誤った内容</td><td>次の回まで表示される（受け入れる）</td></tr>
+    <tr><td>同じ区分の個人ランキングが2つに増える</td><td>違う順位表になりうる（受け入れる）</td></tr>
+    <tr><td>DBの複製が今も動いているか（直接は見られない）</td><td>公開サイトが古いままになる。導入手順の1と3で確かめる</td></tr>
+    <tr><td>UCIのAPIの仕様変更や停止</td><td>前回の表が残る。メール通知はないので、画面の時点が2週以上古ければ、シーズンの合間を除いて異常を疑う</td></tr>
+  </tbody></table>
+  <div class="g2" style="margin-top:20px">
+    <div class="box"><h3>安全面</h3><ul class="sm"><li>UCIとの通信は証明書を検証する</li><li>認証情報は使わず、利用者や運用者の情報もUCIへ送らない</li><li>生年月日はDBに保存するが、画面とログには出さない</li></ul></div>
+    <div class="box"><h3>今回は作らないもの</h3><ul class="sm"><li>履歴の保存と表示、メール通知、管理画面、得点の内訳</li><li>本番の選手データの修正</li><li>DBの複製の監視や設定変更</li></ul></div>
+  </div>
+  <div class="box" style="margin-top:16px"><h3>あとで変えるときに、両方のシステムを見直すもの</h3><p class="sm">表の列や選手一覧の項目、UCIの項目名・区分番号（男子エリート22、女子エリート23、男子ジュニア24、女子ジュニア25）・応答形式、選手データのUCI ID・統合先・削除の意味、DBの複製の対象や向き。</p></div>
+</section>
+
+</body>
+</html>
