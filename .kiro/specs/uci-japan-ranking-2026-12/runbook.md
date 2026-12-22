@@ -6,18 +6,96 @@
 
 管理システム（cyclox2svr）の cron が `Console/cake uci_ranking update` を実行 → 表 `uci_rankings` に区分ごと1行で保存 → DB複製で公開サイト（ressys）へ届く → 公開サイトが表示のたびに読む。公開サイトは UCI へ通信しない。
 
-## 導入（順番を守る）
+## 本番リリース手順
 
-| # | 場所 | 操作 | 確認 |
-|---|---|---|---|
-| 1 | cyclox2 本番DB | `doc/dev_data/20261222_create_uci_rankings.sql` を実行する（`USE cyclox2;` 込み） | cyclox2 と ressys の両方に `uci_rankings` がある |
-| 2 | cyclox2svr | コードを更新し、`app/tmp/cache/models` を空にする | 管理システムの画面が開ける |
-| 3 | cyclox2svr | 手動で1回実行する（下記） | ログに4区分の `updated`。ressys の表に4行。**公開サイトのアプリが使う DB ユーザーで** `uci_rankings` を読める（読めないと、ページは「ランキングデータがありません。」になる） |
-| 4 | ressys | コードを更新する | 5区分のページが開き、メニューに「UCI」がある |
-| 5 | cyclox2svr | cron に登録する | 次の回のログに `same` か `updated` |
+> 2026-12-22 に手順1〜5を実施し、公開した。実施記録は agreement-log.md。定期実行の初回の確認は未実施。
 
-- 手順1より前にコードを置かない。手順2でキャッシュを空にしないと、表を作った後も `MissingTable` になる場合がある（本番 debug=0 はテーブル一覧をキャッシュする）。
-- 手順1の後に ressys に表が無ければ、複製が止まっていないかを確かめる（先へ進まない）。
+### 調査で分かった現状（2026-12-22、読み取りのみ）
+
+| 項目 | 状態 |
+|---|---|
+| 版 | 管理システム `5157293`、公開サイト `2ba187e`。どちらも今回のPRの直前で、差分は今回の分だけ |
+| 管理システムの手元変更 | 未コミット3件。うち `app/Config/bootstrap.php` は今回も変わる（手元の変更はコメント1行の追加）。そのまま `git merge` すると中止される |
+| 公開サイトの手元変更 | 追跡外ファイルのみ。今回のファイルと重ならない |
+| 表 `uci_rankings` | 両方のDBに無い |
+| DB複製 | `racers`、`racer_results` の最終更新と件数が両方で一致 |
+| PHP | 5.6.40 / 7.1.12。今回の全ファイルが構文確認を通過。管理システムの CLI は curl・mbstring・pdo_mysql あり、時刻は Asia/Tokyo |
+| UCI への到達 | 管理システムから応答あり |
+| 定期実行 | 既存のバッチは root の crontab にある（apache には無い）。毎時 0・2〜27・30分台などを使っており、今回の45分とは重ならない |
+| 公開サイトのDB権限 | アプリ用ユーザーは `cyclox2`.* の全権限を持つ。新しい表も読める（人間が確認） |
+
+### 事前確認（2026-12-22 に完了。版や設定が変わったら再実行）
+
+```bash
+ssh -t cyclox2-prod 'sudo crontab -l; echo "--- apache"; sudo crontab -l -u apache'
+```
+
+`ssh -t ressys-prod` で入り、アプリと同じ接続設定で権限を表示する（パスワードは画面に出ない。参照のみ）。
+
+```bash
+php -r 'define("BASEPATH",1); define("ENVIRONMENT","production"); include "/var/www/html/ajocc_xsys/application/config/production/database.php"; $c=$db["default"]; $m=new mysqli($c["hostname"],$c["username"],$c["password"],$c["database"]); foreach($m->query("SHOW GRANTS") as $r) echo current($r),"\n";'
+```
+
+`cyclox2`.* への SELECT があればよい。表ごとの権限なら、表を作ったあとに付与が必要（DBの管理者権限がいる）。
+
+UCI DataRide の利用条件は、2026-12-22 に人間が問題なしと判断した。
+
+### リリース（順番を守る。1操作ごとに確認して進む）
+
+#### 1. 表を作る（本番DBへの書き込み。指示と直前の再確認が必要）
+
+`doc/dev_data/20261222_create_uci_rankings.sql`（`USE cyclox2;` を含む）を cyclox2 で実行する。影響は表の追加1つ、既存の行は0件。
+確認: cyclox2 と ressys の両方で `show tables like 'uci_rankings'` に出る。ressys に出なければ複製を確かめ、先へ進まない。
+
+#### 2. 管理システムのコードを更新する
+
+`ssh -t cyclox2-prod` で入り、1行ずつ実行する。
+
+```bash
+cd /var/www/html
+git diff app/Config/bootstrap.php > ~/tmp/uci_release_bootstrap_local.patch
+cat ~/tmp/uci_release_bootstrap_local.patch
+sudo git fetch origin
+git log --oneline HEAD..origin/main
+sudo git checkout -- app/Config/bootstrap.php
+sudo git merge --ff-only origin/main
+sudo git apply ~/tmp/uci_release_bootstrap_local.patch
+git status --short
+git log --oneline -1
+php -l app/Config/bootstrap.php
+sudo -u apache rm app/tmp/cache/models/myapp_cake_model_default_cyclox2_list
+```
+
+確認: patch はコメント1行の追加だけ。`git log HEAD..origin/main` は今回のPR分だけ。反映後の HEAD は `7d3138c`、`git status` は反映前と同じ3件。管理システムの画面が開く。
+`checkout` で一時的に消えるのはコメント行だけで、動作は変わらない。`core.php` と `AppController.php` の手元変更には触れない。
+
+#### 3. 手動で1回取得する
+
+```bash
+cd /var/www/html/app && sudo -u apache Console/cake uci_ranking update
+```
+
+確認: 4区分の `updated`。cyclox2 と ressys の `uci_rankings` が4行で、`computed_at` が一致する。
+
+#### 4. 公開サイトのコードを更新する
+
+`ssh -t ressys-prod` で入る。
+
+```bash
+cd /var/www/html/ajocc_xsys
+sudo git fetch origin
+git log --oneline HEAD..origin/main
+sudo git merge --ff-only origin/main
+git log --oneline -1
+```
+
+確認: 反映後の HEAD は `d99c323`。`/uci_ranking` の5区分が開き、件数がログと合う。RANKINGS の先頭に「UCI」がある。選手リンクが選手ページへ移る。既存のランキングが今までどおり開く。
+「ランキングデータがありません。」になる場合は、アプリ用DBユーザーの権限と `application/logs` を見る。
+
+#### 5. 定期実行を登録する
+
+既存のランキング更新と同じ root の crontab（`sudo crontab -e`）に、下の1行を足す。
+確認: 次の回のあと、`uci_ranking.log` に `same` か `updated`。
 
 ## 手動実行
 
@@ -37,7 +115,7 @@ cd /var/www/html/app && sudo -u apache Console/cake uci_ranking update
 45 1-22/3 * * * cd /var/www/html/app && Console/cake uci_ranking update >/dev/null 2>&1
 ```
 
-登録先（apache か root か）は、人間が既存の定期実行の登録を見て決める。cake の場所や PHP の指定は、既存の行に合わせる。
+登録先は root の crontab。書き方は既存の行に合わせている。
 
 ## ログ
 
@@ -78,8 +156,9 @@ cd /var/www/html/app && sudo -u apache Console/cake uci_ranking update
 
 | 対象 | 操作 | 影響 |
 |---|---|---|
-| 表示 | ressys を前の版に戻す | メニューの「UCI」とページが消える |
+| 表示 | ressys で `sudo git reset --keep 2ba187e` | メニューの「UCI」とページが消える。追跡外ファイルは残る |
 | 取得 | cron の行を消す | 取得が止まる。表示は最後の時点のまま |
+| 管理システムのコード | 戻さなくてよい（cron を消せば動かない） | — |
 | 表 | 残しても他に影響しない | — |
 
 ## ベータ版の注意書きを外すとき
@@ -88,4 +167,4 @@ cd /var/www/html/app && sudo -u apache Console/cake uci_ranking update
 
 ## 公開までに人間が確認すること
 
-- UCI DataRide の利用条件（未確認）。
+- UCI DataRide の利用条件: 2026-12-22 に人間が問題なしと判断。
