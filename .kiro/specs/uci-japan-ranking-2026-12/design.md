@@ -194,6 +194,7 @@ sequenceDiagram
 | 1.4, 1.5, 1.6 | 列、並び、同点の順位 | Uci_ranking_builder、view | |
 | 1.7 | 男子U23 の抽出と注記 | Uci_ranking_builder、view | シーズン年齢は `riders_json.age` |
 | 1.8, 1.9 | シーズン名なし、体裁 | view | お試し版を流用 |
+| 1.10, 1.11, 1.12 | 男女エリートの U23以下の「*」と説明 | Uci_ranking_builder、view | 判定は `riders_json.age <= 22` |
 | 2.1, 2.2 | 時点・出典、注意書き | view | |
 | 2.3 | 未取得時の表示 | Uciranking_model、view | 行が無い状態 |
 | 2.4 | 読み取り失敗時の表示 | Uciranking_model、view | `none` |
@@ -313,7 +314,7 @@ class Uci_ranking_builder {
      * @param array $riders  riders_json の中身
      * @param array $racers  選手コード => racers の行（候補と、統合先をたどるのに必要な行）
      * @param int|null $min_age, $max_age  男子U23 のとき 19 と 22
-     * @return array 各行 {jp_rank, uci_rank, racer_code|null, name, team, birth_year, points}
+     * @return array 各行 {jp_rank, uci_rank, racer_code|null, name, team, birth_year, points, under23}
      */
     public function build(array $riders, array $racers, $min_age = NULL, $max_age = NULL);
 }
@@ -329,6 +330,8 @@ class Uci_ranking_builder {
 6. 残りが同じ1名になれば引き当て成功。0名か2名以上ならリンクなし。
 
 お試し版は手順1で削除済みをすべて除いていた。統合済みの選手はほとんどが削除済み（991名中977名）なので、3.5 を満たすにはこの変更が要る。
+
+**U23以下の印**: 各行に `under23`（`age <= 22`）を持たせる。`name` には「*」を混ぜない。どのタブで印を出すかは view が決める（`ME` と `WE` だけ）。他のランキングは AJOCC の生年月日とシリーズのシーズン最終日で判定するが、本ページは男子U23 の抽出と同じ UCI のシーズン年齢を使う。引き当てできない選手も判定でき、同じページ内で U23 の扱いがそろうため。
 
 **順位**: 抽出した後の並びで計算する。ポイントが直前と同じなら同順位、違えば「上にいる人数 + 1」。
 
@@ -346,6 +349,7 @@ public function get_japan_ranking($tab_code);
 #### Uci_ranking、view、header
 
 - `none` は「ランキングデータがありません。」と注意書き、`empty` は「該当する日本人選手はいません」と時点・出典・注意書きを表示する。
+- `ME` と `WE` の表を出すときは、見出しの下・タブの上に `<p class="proviso">（* はU23以下の選手です。）</p>` を置き（ポイントシリーズのページと同じ文言と位置）、`under23` の行は名前の直後に「*」を付ける（リンクがある行はリンクの中）。
 - 画面に出す値はすべて `h()` を通す。
 - 表の体裁、時点・出典・注意書きの位置と文言は、お試し版の最終形をそのまま使う。
 
@@ -413,6 +417,9 @@ UCI順位の昇順の配列。非ASCII文字は `\u` 形式で保存する。
 - 同点の順位と、その次の順位（1.6）。U23 の境界 18 / 19 / 22 / 23 歳と、抽出後の順位（1.7）
 - 引き当て: UCI ID、複数一致の絞り込み、氏名と生年月日、該当なし、削除済みから統合先、連鎖、循環、統合先が削除済み（3.1–3.5）
 - 「-」に変える値（要件 3.7 の列挙。前後の空白と丸括弧を外して判定する）と変えない値（3.7, 3.8）、結果に生年月日が無いこと（7.2）
+
+- U23以下の印の境界 22 / 23 歳と、引き当ての有無にかかわらず付くこと（1.10）
+- view を PHP だけで描画し、`ME`・`WE` では説明と「*」が出て、他の3タブと「データなし」「該当者なし」では出ないことを確かめる（`tests/uci_ranking_view_test.php`、1.10–1.12）
 
 ### Integration（ローカルの使い捨てコンテナ）
 

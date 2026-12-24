@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>改修レビュー: U23以下の*</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2430;--mu:#5d6878;--ln:#dde1e8;--ac:#c4101c;--ok:#1f7a45;--chip:#543f39;--hl:#fff3cd}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c212a;--fg:#e8ebf1;--mu:#9aa5b6;--ln:#323a47;--ac:#ff7b84;--ok:#6fd39a;--chip:#6d5349;--hl:#4a3f10}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:24px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:30px 0 8px;border-left:4px solid var(--ac);padding-left:10px}
+.sub{color:var(--mu)}.box{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:12px;overflow-x:auto}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.tabs span{background:var(--chip);color:#fff;padding:3px 9px;border-radius:4px;font-size:13px}.tabs span.s{background:var(--ac);color:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--ln);padding:5px 8px;text-align:center}td.l{text-align:left}
+u{color:var(--ac)}mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 3px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.flow div{border:1px solid var(--ln);border-radius:8px;padding:8px 12px;background:var(--card)}.flow i{color:var(--mu);font-style:normal}
+.age{display:flex;gap:3px;flex-wrap:wrap}.age span{min-width:34px;text-align:center;border:1px solid var(--ln);border-radius:6px;padding:4px}.age span.y{background:var(--hl);font-weight:700}
+.big{font-size:26px;font-weight:700}.ok{color:var(--ok);font-weight:700}.no{color:var(--mu)}
+</style></head><body><main>
+<h1>改修レビュー: 男女エリートの U23以下に「*」</h1>
+<div class="sub">UCIランキング（日本人選手）・公開後の改修・2026-12-24 ／ 仕様は<b>未承認</b>。コードは未変更です。</div>
+
+<h2>画面（男子エリート・女子エリート）</h2>
+<div class="box">
+<b>UCI シクロクロスランキング（日本人選手） 男子エリート</b><br>
+<mark>（* はU23以下の選手です。）</mark> <span class="sub">← 追加。見出しの下、タブの上（ポイントランキングと同じ文言・位置）</span>
+<div class="tabs"><span class="s">男子エリート</span><span>女子エリート</span><span>男子U23</span><span>男子ジュニア</span><span>女子ジュニア</span></div>
+<table><tr><th>順位</th><th>UCI順位</th><th>選手名</th><th>チーム</th><th>生年</th><th>ポイント</th></tr>
+<tr><td>1</td><td>101</td><td class="l"><u>架空 一郎</u></td><td class="l">チームA</td><td>1998</td><td>210</td></tr>
+<tr><td>2</td><td>188</td><td class="l"><mark><u>架空 二郎*</u></mark></td><td class="l">チームB</td><td>2005</td><td>96</td></tr>
+<tr><td>3</td><td>402</td><td class="l"><mark>TEST Saburo*</mark></td><td class="l">-</td><td>2008</td><td>31</td></tr></table>
+<p class="sub">2行目: 選手ページへのリンク（下線）は「*」まで含む。3行目: AJOCC の選手と結び付かない人にも付く。選手と数値は架空です。</p>
+</div>
+
+<h2>誰に付くか</h2>
+<div class="box">
+UCI から取得した<b>シーズン年齢</b>が <b>22歳以下</b>（ジュニア年代を含む）
+<div class="age"><span class="y">17</span><span class="y">18</span><span class="y">19</span><span class="y">20</span><span class="y">21</span><span class="y">22</span><span>23</span><span>24</span><span>…</span></div>
+<p><mark>黄色</mark> は「*」あり。境界は 22 と 23。</p>
+</div>
+
+<h2>タブごとの出し分け</h2>
+<div class="box"><table>
+<tr><th></th><th>男子エリート</th><th>女子エリート</th><th>男子U23</th><th>男子ジュニア</th><th>女子ジュニア</th></tr>
+<tr><td class="l">「*」と説明</td><td class="ok">出す</td><td class="ok">出す</td><td class="no">出さない</td><td class="no">出さない</td><td class="no">出さない</td></tr>
+<tr><td class="l">抽出の注意書き</td><td class="no">なし</td><td class="no">なし</td><td>あり（今のまま）</td><td class="no">なし</td><td class="no">なし<br>（追加しない）</td></tr>
+</table>
+<p class="sub">女子ジュニアは UCI の正規のランキング（Women Junior Individual Cyclo-cross UCI Ranking）なので、注意書きは入れません。抽出して作っているのは男子U23だけです。</p></div>
+
+<h2>説明文を出す条件（男女エリート）</h2>
+<div class="flow"><div>表を表示する</div><i>→</i><div class="ok">説明を出す<br><span class="sub">該当者が0名でも出す</span></div></div>
+<div class="flow" style="margin-top:8px"><div>「ランキングデータがありません。」<br>「該当する日本人選手はいません」</div><i>→</i><div class="no">説明は出さない</div></div>
+
+<h2>今のデータでの該当人数（2026-12-24 に本番を参照）</h2>
+<div class="two">
+<div class="box">男子エリート<div class="big">10 / 28人</div></div>
+<div class="box">女子エリート<div class="big">11 / 24人</div><span class="sub">うち 17〜18歳が 6人</span></div>
+</div>
+
+<h2>他のランキングとの違い（判断してほしい点）</h2>
+<div class="two">
+<div class="box"><b>他のランキング</b><br>AJOCC の生年月日と、そのシリーズのシーズン最終日で判定</div>
+<div class="box"><b>このページ（案）</b><br>UCI のシーズン年齢で判定<br><span class="sub">理由: 男子U23 の抽出と同じ値で、ページ内の扱いがそろう。AJOCC の選手と結び付かない人も判定できる</span></div>
+</div>
+<p class="sub">未確認: シーズンが切り替わる時期に、UCI の年齢と AJOCC の判定が同じ結果になるかは確かめていません。</p>
+
+<h2>変わる場所・変わらない場所</h2>
+<div class="two">
+<div class="box"><b>変える</b>（公開サイトのみ）<br>表示行の組み立て: 各行に「U23以下か」を持たせる（名前そのものは変えない）<br>画面: 男女エリートだけ「*」と説明を出す</div>
+<div class="box"><b>変えない</b><br>管理システム、DB、定期取得、順位の付け方、列の並び、他の3タブ、他のランキングページ</div>
+</div>
+
+<h2>承認後の進め方</h2>
+<div class="flow"><div>① テストを書き、失敗を確認</div><i>→</i><div>② 実装して成功</div><i>→</i><div>③ PHP 7.1 相当の構文確認<br>PC幅・スマホ幅を localhost で確認</div><i>→</i><div>④ 独立した検証・レビュー</div></div>
+<div class="box" style="margin-top:10px"><b>テストする内容</b><br>22歳と23歳の境界 ／ 結び付きの有無にかかわらず付く ／ 5タブの出し分け ／ データなし・該当者なしでは出ない</div>
+<p class="sub">コミット・PR・本番反映は、それぞれ別に判断をいただきます。</p>
+</main></body></html>
