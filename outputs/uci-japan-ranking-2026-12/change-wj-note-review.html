@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>改修レビュー: 女子ジュニアの注意書き</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2430;--mu:#5d6878;--ln:#dde1e8;--ac:#c4101c;--chip:#543f39;--hl:#fff3cd}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c212a;--fg:#e8ebf1;--mu:#9aa5b6;--ln:#323a47;--ac:#ff7b84;--chip:#6d5349;--hl:#4a3f10}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:24px 16px 60px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px;border-left:4px solid var(--ac);padding-left:10px}
+.sub{color:var(--mu)}.box{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:14px;overflow-x:auto;margin-bottom:10px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.tabs span{background:var(--chip);color:#fff;padding:3px 9px;border-radius:4px;font-size:13px}.tabs span.s{background:var(--ac);color:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid var(--ln);padding:5px 8px;text-align:center}mark{background:var(--hl);color:inherit;border-radius:3px;padding:2px 4px}
+</style></head><body><main>
+<h1>改修レビュー: 女子ジュニアの注意書き</h1><div class="sub">2026-12-24 ／ 仕様は<b>未承認</b>。コードは未変更です。</div>
+<h2>画面（女子ジュニア）</h2><div class="box"><b>UCI シクロクロスランキング（日本人選手） 女子ジュニア</b>
+<div class="tabs"><span>男子エリート</span><span>女子エリート</span><span>男子U23</span><span>男子ジュニア</span><span class="s">女子ジュニア</span></div>
+<p><mark>※ UCI のサイトに女子ジュニアの個人ランキングは掲載されておらず、公式のランキングではありません。UCI が保持する集計データを参考として表示しています。</mark></p>
+<table><tr><th>順位</th><th>UCI順位</th><th>選手名</th><th>チーム</th><th>生年</th><th>ポイント</th></tr><tr><td>1</td><td>40</td><td>架空 花子</td><td>チームA</td><td>2009</td><td>60</td></tr></table>
+<p class="sub">黄色が追加する文です。位置と見た目は男子U23の注意書きと同じです。選手と数値は架空です。<br>表の下の時点・出典（UCI Women Junior Individual Cyclo-cross UCI Ranking）と、βテストの注意書きは今のままです。</p></div>
+<h2>出す条件</h2><div class="box"><table><tr><th>状態 ／ タブ</th><th>女子ジュニア</th><th>他の4タブ</th></tr><tr><td>表を表示</td><td><b>出す</b></td><td>出さない</td></tr><tr><td>該当する日本人選手がいない</td><td><b>出す</b></td><td>出さない</td></tr><tr><td>ランキングデータがない</td><td>出さない</td><td>出さない</td></tr></table>
+<p class="sub">男子U23の抽出の注意書きと、男女エリートの「*」は変わりません。</p></div>
+<h2>判断してほしい点</h2><div class="box"><b>1. 文言</b>: 上の黄色の文でよいか。</div>
+<div class="box"><b>2. 表の下の出典</b>: 案は今のまま（UCI のランキング名と、UCI のランキングページへのリンク）。ただしリンク先に女子ジュニアは載っていないので、女子ジュニアだけ出典の書き方を変えることもできます。</div>
+<h2>根拠と変わらない範囲</h2><div class="box">UCI のサイトで女子ジュニアが見えないこと、来年から必須になるためデータは作られていることは、ご指摘によります（AI はサイトの掲載を確かめていません）。前回の「注意書きは入れない」は取り消します。<br>変えるのは公開サイトの画面だけで、取得・保存・DB・順位の付け方は変えません。</div>
+<h2>承認後の進め方</h2><div class="box">テストを書いて失敗を確認 → 実装 → 本番の PHP 7.1.12 で構文確認、localhost で PC幅・スマホ幅を確認 → 未マージの2本のPR（cyclox2res-sys#36、cyclox2_docker#116）に追加</div>
+</main></body></html>
