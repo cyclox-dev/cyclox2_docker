@@ -182,3 +182,11 @@ git log --oneline -1
 ```
 
 反映後の HEAD は `8f84e75`。切り戻しは `sudo git reset --keep d99c323`。
+
+## 本番反映の記録（タスク 5.7・5.8、2026-12-26 までに実施）
+
+| 操作 | 承認 | 結果 |
+|---|---|---|
+| ressys で `git fetch` と `git merge --ff-only origin/main`（人間が sudo で実行） | 人間が実施 | `d6357ca` → `0c96f85`。追跡中のファイルに手元変更なし。DB の変更なし |
+
+切り戻しは `sudo git reset --keep d6357ca`。
