@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タスク: JCFエリートランキングの「U23選手のみ表示」</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--ink:#1c2430;--muted:#5b6675;--line:#dde2e9;--accent:#1f5fae;--code:#eef1f5;
+--font-body:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--surface:#1a2029;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3440;--accent:#7fb2ee;--code:#232b36;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.75;font-size:16px}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+nav a{padding:4px 12px;border:1px solid var(--line);border-radius:999px;color:var(--accent);text-decoration:none;font-size:.9rem;background:var(--surface)}
+nav a.cur{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.src{color:var(--muted);font-size:.85rem;margin:0 0 16px}
+h1{font-size:1.55rem;line-height:1.35;margin:0 0 12px;text-wrap:balance}
+h2{font-size:1.2rem;margin:28px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+h3{font-size:1.05rem;margin:20px 0 8px}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 22px}
+code{font-family:var(--font-mono);font-size:.86em;background:var(--code);border-radius:4px;padding:1px 5px}
+pre{background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;font-size:.85rem;line-height:1.55}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:.92rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+blockquote{margin:8px 0;padding:6px 14px;border-left:4px solid var(--accent);color:var(--muted)}
+ul{padding-left:1.4em;margin:6px 0}
+li.task{list-style:none;margin-left:-1.2em}
+.box{display:inline-block;width:1em;text-align:center;color:var(--muted)}
+.box.done{color:#1b7a43}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="requirements.html">要件</a><a href="design.html">設計</a><a href="tasks.html" class="cur">タスク</a></nav>
+<p class="src">一次成果物 <code>.kiro/specs/ressys-u23-filter-2026-12/tasks.md</code> から自動生成（手編集しない）</p>
+<section class="card">
+<h1>タスク: JCFエリートランキングの「U23選手のみ表示」</h1>
+<p>承認ゲート: 「ワンストップ」指示により承認済み（2026-12-22）。コミット・push・PR発行まで行う（マージは人間）。<br>対象: サブモジュール <code>cyclox2res_sys</code>（ressys）ブランチ <code>feat/u23-filter</code>。記録は cyclox2_docker のブランチ <code>claude/u23-athlete-filter-b6a733</code>。</p>
+<ul>
+<li class="task"><span class="box done">☑</span> 1. 準備
+<ul>
+<li class="task"><span class="box done">☑</span> 1.1 お試し版（未コミット、ブランチ <code>feat/u23-filter-trial</code>）を <code>feat/u23-filter</code> に改名し、設計どおりに整える前提で作業する
+</li>
+<li class="task"><span class="box done">☑</span> 1.2 変更前（<code>2ba187e</code>）と変更後の使い捨てコンテナを用意する（変更前=8085、変更後=8083。8082・8084 は他の作業が使用中）
+</li></ul>
+</li>
+<li class="task"><span class="box done">☑</span> 2. テスト先行（RED）— T1〜T7
+<ul>
+<li class="task"><span class="box done">☑</span> 2.1 <code>tools/test_has_hint_flag.php</code>（T1）を作成し、変更前のモデルで失敗することを確認
+</li>
+<li class="task"><span class="box done">☑</span> 2.2 <code>tools/check_u23_filter.py</code>（T2〜T5）を作成し、変更前コンテナに対して T2 が失敗することを確認。T3/T4 のベースライン HTML を保存
+</li>
+<li class="task"><span class="box done">☑</span> 2.3 ブラウザ検査（T6/T7）の手順を <code>test-results.md</code> に先行記載
+</li></ul>
+</li>
+<li class="task"><span class="box done">☑</span> 3. 実装（GREEN）— 要件1〜4
+<ul>
+<li class="task"><span class="box done">☑</span> 3.1 <code>Pointseries_model::has_hint_flag</code> を静的メソッドにする
+</li>
+<li class="task"><span class="box done">☑</span> 3.2 <code>Point_series::view()</code> で <code>u23_filter_enabled</code> を設定
+</li>
+<li class="task"><span class="box done">☑</span> 3.3 <code>point_series/view.php</code>: 0人時非表示、<code>hidden</code> と JS での解除、<code>u23_racer</code> は表示時のみ、インラインの style を削除
+</li>
+<li class="task"><span class="box done">☑</span> 3.4 <code>ressys_util.css</code> に抽出ツールの規則を追記
+</li>
+<li class="task"><span class="box done">☑</span> 3.5 <code>php -l</code>、T1〜T7 を実行して GREEN を確認し <code>test-results.md</code> に記録
+</li></ul>
+</li>
+<li class="task"><span class="box done">☑</span> 4. 検証
+<ul>
+<li class="task"><span class="box done">☑</span> 4.1 tester による独立検証
+</li>
+<li class="task"><span class="box done">☑</span> 4.2 reviewer（Opus、フレッシュ・反証的）による AI レビュー。結果を <code>ai-review.md</code> に記録
+</li>
+<li class="task"><span class="box done">☑</span> 4.3 <code>integration-test-checklist.md</code> を作成（人間の目視確認用）
+</li></ul>
+</li>
+<li class="task"><span class="box">☐</span> 5. 反映
+<ul>
+<li class="task"><span class="box done">☑</span> 5.1 ressys: コミット → push → PR（cyclox-dev/cyclox2res-sys#31、コミット <code>dda04d7</code>）
+</li>
+<li class="task"><span class="box done">☑</span> 5.2 cyclox2_docker: spec・二次成果物をコミット → push → PR
+</li>
+<li class="task"><span class="box">☐</span> 5.3 ressys の PR がマージされた後、cyclox2_docker でサブモジュールのポインタを同期する（マージは人間）
+</li></ul>
+</li>
+<li class="task"><span class="box">☐</span> 6. 目視確認後の修正（2026-12-22 人間の指示）
+<ul>
+<li class="task"><span class="box done">☑</span> 6.1 要件2.5・5.1、設計、テスト（T2 追加条件、T9、T10）を更新
+</li>
+<li class="task"><span class="box done">☑</span> 6.2 検査を追加し、変更前のコードで RED を確認
+</li>
+<li class="task"><span class="box done">☑</span> 6.3 view.php の JS で行と注記を直接切り替え、CSS を左寄せにして表示規則を削除。T1〜T10 で GREEN を確認
+</li>
+<li class="task"><span class="box done">☑</span> 6.4 tester による再検証（Tier 1。人間の選択による）
+</li>
+<li class="task"><span class="box done">☑</span> 6.5 ressys・cyclox2_docker の PR に追加コミットして push（ressys <code>4ac82da</code>）
+</li></ul>
+</li></ul>
+<h2>要件トレーサビリティ</h2>
+<table><thead><tr><th>要件</th><th>タスク / テスト</th></tr></thead><tbody>
+<tr><td>1.1, 1.2 スイッチ判定</td><td>3.1, 3.2 / T1</td></tr>
+<tr><td>1.3, 1.4 cyclox2 不変</td><td>— / T8</td></tr>
+<tr><td>2.1 表示条件</td><td>3.3 / T2</td></tr>
+<tr><td>2.2 無効時 HTML 不変</td><td>3.3 / T3</td></tr>
+<tr><td>2.3 0人時非表示</td><td>3.3 / T5</td></tr>
+<tr><td>2.4 JS 無効時</td><td>3.3, 3.4 / T7</td></tr>
+<tr><td>3.1〜3.5 切替</td><td>3.3, 3.4 / T6</td></tr>
+<tr><td>4.1 順位・値不変</td><td>3.3 / T4</td></tr>
+<tr><td>4.2, 4.3 注記</td><td>3.3, 3.4 / T2, T6</td></tr>
+<tr><td>2.5 ボタン左寄せ</td><td>6.3 / T10</td></tr>
+<tr><td>5.1 CSS 非依存</td><td>6.3 / T9</td></tr>
+</tbody></table>
+</section>
+</main>
+</body>
+</html>
